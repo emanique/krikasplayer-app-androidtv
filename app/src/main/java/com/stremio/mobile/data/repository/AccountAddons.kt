@@ -26,7 +26,7 @@ internal object AccountAddons {
 
     private fun url(addon: JSONObject) = addon.optString("transportUrl")
 
-    private fun serverPath(addon: JSONObject) = ServerAddons.PATHS.firstOrNull { url(addon).endsWith("/$it") }
+    private fun serverPath(addon: JSONObject) = ServerAddons.path(url(addon))
 
     private fun version(addon: JSONObject) = url(addon) to addon.optJSONObject("manifest")?.optString("version")
 }

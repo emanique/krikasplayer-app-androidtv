@@ -46,4 +46,12 @@ class AccountAddonsTest {
     fun anotherVersionIsAChange() {
         assertFalse(AccountAddons.same(listOf(addon(newPlaylist)), listOf(addon(newPlaylist, "2"))))
     }
+
+    @Test
+    fun anAddonTheAppDoesNotKnowIsReplacedToo() {
+        val old = "http://old:11470/server-addons/radio/manifest.json"
+        val new = "http://new:11470/server-addons/radio/manifest.json"
+        val next = AccountAddons.merge(list("a", old), list("b", old), list(new))
+        assertEquals(listOf("b", "a", new), urls(next))
+    }
 }

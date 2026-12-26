@@ -81,7 +81,9 @@ class AccountProfilesRepository(context: Context) {
                     if (getUser(key).optString("_id") == user.optString("parent_id")) addons(key) else null
                 }.getOrNull()
             }
-            val server = serverUrl?.let { url -> ServerAddons.PATHS.mapNotNull { serverAddon("$url/$it") } }.orEmpty()
+            val server = serverUrl?.let { url ->
+                ServerAddons.paths(fromServer("$url/${ServerAddons.LIST}")).mapNotNull { serverAddon("$url/$it") }
+            }.orEmpty()
             val next = AccountAddons.merge(own, main, server)
             if (AccountAddons.same(own, next)) return@runCatching
             call(
@@ -102,19 +104,22 @@ class AccountProfilesRepository(context: Context) {
         return List(list.length()) { list.getJSONObject(it) }.takeIf { it.isNotEmpty() }
     }
 
-    private fun serverAddon(transportUrl: String): JSONObject? = runCatching {
-        val connection = URL(transportUrl).openConnection() as HttpURLConnection
+    private fun serverAddon(transportUrl: String): JSONObject? {
+        val manifest = fromServer(transportUrl)?.takeIf { it.optString("id").isNotEmpty() } ?: return null
+        return JSONObject().put("transportUrl", transportUrl).put("manifest", manifest)
+            .put("flags", JSONObject().put("official", false).put("protected", false))
+    }
+
+    private fun fromServer(url: String): JSONObject? = runCatching {
+        val connection = URL(url).openConnection() as HttpURLConnection
         connection.connectTimeout = 5_000
         connection.readTimeout = 5_000
-        val manifest = try {
+        try {
             if (connection.responseCode != 200) return@runCatching null
             JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
         } finally {
             connection.disconnect()
         }
-        if (manifest.optString("id").isEmpty()) return@runCatching null
-        JSONObject().put("transportUrl", transportUrl).put("manifest", manifest)
-            .put("flags", JSONObject().put("official", false).put("protected", false))
     }.getOrNull()
 
     suspend fun create(name: String, avatar: Int?, pin: String) {
