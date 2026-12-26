@@ -147,6 +147,10 @@ fun PosterTile(
     mode: ShelfMode,
     onClick: () -> Unit,
 ) {
+    if (item.isChannel) {
+        ChannelTile(item, onClick)
+        return
+    }
     Box(
         modifier = Modifier
             .tvFocusScale()

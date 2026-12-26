@@ -1,5 +1,6 @@
 package com.stremio.mobile.presentation.screens
 
+import com.stremio.mobile.presentation.components.ChannelPicture
 import com.stremio.mobile.presentation.components.tvInitialFocus
 import com.stremio.mobile.presentation.components.tvIndicationOr
 import com.stremio.mobile.presentation.components.tvSkipFocus
@@ -119,12 +120,16 @@ fun DetailSheet(
                 .height(152.dp)
                 .background(CardFallback),
         ) {
-            AsyncImage(
-                model = details.item.background ?: details.item.poster,
-                contentDescription = details.item.name,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop,
-            )
+            if (details.item.isChannel && details.item.background == null) {
+                ChannelPicture(details.item, Modifier.fillMaxSize())
+            } else {
+                AsyncImage(
+                    model = details.item.background ?: details.item.poster,
+                    contentDescription = details.item.name,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop,
+                )
+            }
             Box(
                 modifier = Modifier
                     .fillMaxSize()

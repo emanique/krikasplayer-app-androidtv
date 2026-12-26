@@ -102,6 +102,9 @@ import com.stremio.mobile.data.model.CatalogItem
 import com.stremio.mobile.data.model.CatalogShelf
 import com.stremio.mobile.data.repository.TvMetaSource
 import com.stremio.mobile.presentation.components.GlassPill
+import com.stremio.mobile.presentation.components.CHANNEL_RATIO
+import com.stremio.mobile.presentation.components.ChannelName
+import com.stremio.mobile.presentation.components.ChannelPicture
 import com.stremio.mobile.presentation.components.TvRailWidth
 import com.stremio.mobile.presentation.components.requestTvFocus
 import com.stremio.mobile.presentation.components.tvFocusMemory
@@ -501,11 +504,41 @@ private fun TvPoster(
                 scaleX = scale
                 scaleY = scale
             }
-            .size(PosterWidth, PosterHeight)
-            .clip(PosterShape)
-            .background(CardFallback),
+            .then(
+                if (item.isChannel) {
+                    Modifier.width(PosterWidth)
+                } else {
+                    Modifier.size(PosterWidth, PosterHeight).clip(PosterShape).background(CardFallback)
+                },
+            ),
     ) {
-        TvPosterPicture(item, watchedAlignment = Alignment.TopEnd)
+        if (item.isChannel) TvChannel(item, isOutlined = false) else TvPosterPicture(item, watchedAlignment = Alignment.TopEnd)
+    }
+}
+
+/** The logo of a channel with its name below. */
+@Composable
+private fun TvChannel(item: CatalogItem, isOutlined: Boolean) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        ChannelPicture(
+            item,
+            Modifier.fillMaxWidth().aspectRatio(CHANNEL_RATIO).clip(PosterShape).tvOutline(isOutlined),
+        )
+        ChannelName(item.name, fontSize = 13.sp)
+    }
+}
+
+private fun Modifier.tvOutline(isShown: Boolean) = drawWithContent {
+    drawContent()
+    if (isShown) {
+        val stroke = 3.dp.toPx()
+        drawRoundRect(
+            color = TextPrimary,
+            topLeft = Offset(stroke / 2, stroke / 2),
+            size = Size(size.width - stroke, size.height - stroke),
+            cornerRadius = CornerRadius(9.dp.toPx()),
+            style = Stroke(stroke),
+        )
     }
 }
 
@@ -643,24 +676,15 @@ private fun TvGridPoster(item: CatalogItem, onFocused: () -> Unit, onClick: () -
                 scaleY = scale
             }
             .fillMaxWidth()
-            .aspectRatio(2f / 3f)
-            .clip(PosterShape)
-            .background(CardFallback)
-            .drawWithContent {
-                drawContent()
-                if (isFocused) {
-                    val stroke = 3.dp.toPx()
-                    drawRoundRect(
-                        color = TextPrimary,
-                        topLeft = Offset(stroke / 2, stroke / 2),
-                        size = Size(size.width - stroke, size.height - stroke),
-                        cornerRadius = CornerRadius(9.dp.toPx()),
-                        style = Stroke(stroke),
-                    )
-                }
-            },
+            .then(
+                if (item.isChannel) {
+                    Modifier
+                } else {
+                    Modifier.aspectRatio(2f / 3f).clip(PosterShape).background(CardFallback).tvOutline(isFocused)
+                },
+            ),
     ) {
-        TvPosterPicture(item, watchedAlignment = Alignment.TopStart)
+        if (item.isChannel) TvChannel(item, isOutlined = isFocused) else TvPosterPicture(item, watchedAlignment = Alignment.TopStart)
     }
 }
 
