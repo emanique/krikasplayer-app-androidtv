@@ -6,7 +6,7 @@ package com.stremio.mobile.server
  * this device: they come back as soon as that server is selected again.
  */
 object ServerAddons {
-    val PATHS = listOf("myplaylist/manifest.json", "central-subtitles/manifest.json")
+    val PATHS = listOf("myplaylist/manifest.json", "central-subtitles/manifest.json", "iptv/manifest.json")
 
     /** True when [transportUrl] is an add-on of a server other than [selected]. */
     fun isOfAnotherServer(transportUrl: String?, selected: String = ServerSelectionStore.current): Boolean {
