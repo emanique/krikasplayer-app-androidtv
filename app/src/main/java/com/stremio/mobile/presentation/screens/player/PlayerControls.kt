@@ -40,10 +40,14 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.outlined.AspectRatio
 import androidx.compose.material.icons.outlined.Audiotrack
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.FastForward
 import androidx.compose.material.icons.outlined.FastRewind
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.PictureInPictureAlt
+import androidx.compose.material.icons.outlined.Replay
 import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.outlined.Subtitles
 import androidx.compose.material.icons.outlined.VideoLibrary
@@ -62,6 +66,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -81,10 +86,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import com.kyant.backdrop.backdrops.LayerBackdrop
 import com.stremio.mobile.core.theme.AccentPurple
 import com.stremio.mobile.core.theme.DarkMutedText
+import com.stremio.mobile.data.model.Programme
+import com.stremio.mobile.player.LiveWindow
 import com.stremio.mobile.player.PlayerResizeMode
 import com.stremio.mobile.presentation.components.LiquidGlassCard
 import com.stremio.mobile.presentation.components.GlassLegibility
@@ -97,6 +105,8 @@ import com.stremio.mobile.core.theme.OnAccent
 data class PlayerControlsState(
     val isPlaying: Boolean,
     val isBuffering: Boolean,
+    /** The message about it is in the middle of the screen. */
+    val hasFailed: Boolean = false,
     val positionMs: Long,
     val durationMs: Long,
     val bufferedPositionMs: Long,
@@ -116,7 +126,29 @@ data class PlayerControlsState(
     val isNextEpisodeLoading: Boolean = false,
     /** It is a series: its episodes can be listed. */
     val hasEpisodes: Boolean = false,
-)
+    /** A film or an episode, which can go back to its beginning. */
+    val canRestart: Boolean = false,
+    /** A television channel. */
+    val isLive: Boolean = false,
+    val live: LiveWindow? = null,
+    val hasGuide: Boolean = false,
+    /** What the channel is showing. */
+    val programme: Programme? = null,
+    val canPictureInPicture: Boolean = false,
+) {
+    val canSeek: Boolean get() = if (isLive) live?.isSeekable == true else durationMs > 0
+    val seekStartMs: Long get() = live?.startMs ?: 0L
+    val seekEndMs: Long get() = live?.endMs ?: durationMs
+    val liveDelayMs: Long get() = live?.delayMs(positionMs) ?: 0L
+
+    /** From 0 to 1, where [timeMs] is in the bar. */
+    fun progressAt(timeMs: Long): Float {
+        if (!canSeek) return if (isLive) 1f else 0f
+        return ((timeMs - seekStartMs).toFloat() / (seekEndMs - seekStartMs)).coerceIn(0f, 1f)
+    }
+
+    fun timeAt(progress: Float): Long = seekStartMs + (progress * (seekEndMs - seekStartMs)).toLong()
+}
 
 class PlayerControlsActions(
     val onBack: () -> Unit,
@@ -124,7 +156,7 @@ class PlayerControlsActions(
     val onSeekTo: (Long) -> Unit,
     val onSkipForward: () -> Unit,
     val onSkipBack: () -> Unit,
-    val onCycleSpeed: () -> Unit,
+    val onShowSpeed: () -> Unit,
     val onCycleAspect: () -> Unit,
     val onToggleMute: () -> Unit,
     val onShowSubtitles: () -> Unit,
@@ -132,6 +164,12 @@ class PlayerControlsActions(
     val onToggleStats: () -> Unit,
     val onNextEpisode: () -> Unit = {},
     val onShowEpisodes: () -> Unit = {},
+    val onRestart: () -> Unit = {},
+    val onGoLive: () -> Unit = {},
+    val onShowGuide: () -> Unit = {},
+    val onPictureInPicture: () -> Unit = {},
+    /** What can be done with the stream outside the player. */
+    val onShowOptions: () -> Unit = {},
 )
 
 @Composable
@@ -189,18 +227,11 @@ fun ClassicPlayerControls(
 
                 Spacer(modifier = Modifier.width(12.dp))
 
-                Text(
-                    text = state.title,
-                    color = Color.White,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
+                PlayerTitle(state, fontSize = 16.sp, modifier = Modifier.weight(1f))
+                Clock()
             }
 
-            if (!state.isBuffering) {
+            if (!state.isBuffering && !state.hasFailed) {
                 Row(
                     modifier = Modifier.align(Alignment.Center),
                     verticalAlignment = Alignment.CenterVertically,
@@ -294,6 +325,15 @@ fun ClassicPlayerControls(
                             )
                         }
 
+                        if (state.canRestart) {
+                            PlayerIconButton(
+                                imageVector = Icons.Outlined.Replay,
+                                contentDescription = "Watch from the beginning",
+                                enabled = true,
+                                onClick = actions.onRestart,
+                            )
+                        }
+
                         if (state.hasNextEpisode) {
                             IconButton(
                                 onClick = actions.onNextEpisode,
@@ -327,6 +367,29 @@ fun ClassicPlayerControls(
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
                                     text = "Episodes",
+                                    color = Color.White,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+
+                        if (state.hasGuide) {
+                            TextButton(
+                                onClick = actions.onShowGuide,
+                                shape = RoundedCornerShape(12.dp),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
+                                modifier = Modifier.height(44.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.CalendarMonth,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = "Guide",
                                     color = Color.White,
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Bold
@@ -371,7 +434,7 @@ fun ClassicPlayerControls(
                         }
 
                         TextButton(
-                            onClick = actions.onCycleSpeed,
+                            onClick = actions.onShowSpeed,
                             shape = RoundedCornerShape(12.dp),
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
                             modifier = Modifier.height(44.dp)
@@ -384,7 +447,7 @@ fun ClassicPlayerControls(
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = "${state.currentSpeed}x",
+                                text = speedLabel(state.currentSpeed),
                                 color = Color.White,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold
@@ -425,6 +488,22 @@ fun ClassicPlayerControls(
                                 fontWeight = FontWeight.Bold
                             )
                         }
+
+                        if (state.canPictureInPicture) {
+                            PlayerIconButton(
+                                imageVector = Icons.Outlined.PictureInPictureAlt,
+                                contentDescription = "Picture in picture",
+                                enabled = true,
+                                onClick = actions.onPictureInPicture,
+                            )
+                        }
+
+                        PlayerIconButton(
+                            imageVector = Icons.Outlined.MoreVert,
+                            contentDescription = "More",
+                            enabled = true,
+                            onClick = actions.onShowOptions,
+                        )
                     }
                 }
             }
@@ -465,12 +544,23 @@ fun ModernPlayerControls(
                         .padding(horizontal = 18.dp, vertical = 18.dp),
                 )
 
-                if (!state.isBuffering) {
+                if (!state.isBuffering && !state.hasFailed) {
                     Row(
                         modifier = Modifier.align(Alignment.Center),
                         horizontalArrangement = Arrangement.spacedBy(16.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        if (state.canRestart) {
+                            SpringGlassIconButton(
+                                imageVector = Icons.Outlined.Replay,
+                                contentDescription = "Watch from the beginning",
+                                backdrop = backdrop,
+                                glassEffectsMode = glassEffectsMode,
+                                size = 38,
+                                onClick = actions.onRestart,
+                            )
+                        }
+
                         SpringGlassIconButton(
                             imageVector = Icons.Outlined.FastRewind,
                             contentDescription = "Rewind 10s",
@@ -642,17 +732,14 @@ private fun ModernTopPill(
                     tint = Color.White,
                 )
             }
-            Text(
-                text = state.title,
-                color = Color.White,
+            PlayerTitle(
+                state,
                 fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .weight(1f)
                     .padding(horizontal = 8.dp),
             )
+            Clock()
 
             Box {
                 IconButton(onClick = { moreExpanded = true }, modifier = Modifier.size(40.dp)) {
@@ -667,6 +754,18 @@ private fun ModernTopPill(
                     onDismissRequest = { moreExpanded = false },
                     modifier = Modifier.background(Color(0xEE141422)),
                 ) {
+                    if (state.hasGuide) {
+                        DropdownMenuItem(
+                            text = { Text("Guide", color = Color.White) },
+                            leadingIcon = {
+                                Icon(Icons.Outlined.CalendarMonth, contentDescription = null, tint = Color.White)
+                            },
+                            onClick = {
+                                moreExpanded = false
+                                actions.onShowGuide()
+                            },
+                        )
+                    }
                     if (state.hasEpisodes) {
                         DropdownMenuItem(
                             text = { Text("Episodes", color = Color.White) },
@@ -704,13 +803,13 @@ private fun ModernTopPill(
                         )
                     }
                     DropdownMenuItem(
-                        text = { Text("Speed: ${state.currentSpeed}x", color = Color.White) },
+                        text = { Text("Speed: ${speedLabel(state.currentSpeed)}", color = Color.White) },
                         leadingIcon = {
                             Icon(Icons.Outlined.Speed, contentDescription = null, tint = Color.White)
                         },
                         onClick = {
                             moreExpanded = false
-                            actions.onCycleSpeed()
+                            actions.onShowSpeed()
                         },
                     )
                     DropdownMenuItem(
@@ -731,6 +830,28 @@ private fun ModernTopPill(
                         onClick = {
                             moreExpanded = false
                             actions.onToggleMute()
+                        },
+                    )
+                    if (state.canPictureInPicture) {
+                        DropdownMenuItem(
+                            text = { Text("Picture in picture", color = Color.White) },
+                            leadingIcon = {
+                                Icon(Icons.Outlined.PictureInPictureAlt, contentDescription = null, tint = Color.White)
+                            },
+                            onClick = {
+                                moreExpanded = false
+                                actions.onPictureInPicture()
+                            },
+                        )
+                    }
+                    DropdownMenuItem(
+                        text = { Text("Stream options", color = Color.White) },
+                        leadingIcon = {
+                            Icon(Icons.Outlined.Link, contentDescription = null, tint = Color.White)
+                        },
+                        onClick = {
+                            moreExpanded = false
+                            actions.onShowOptions()
                         },
                     )
                     if (state.hasInfoHash) {
@@ -766,18 +887,18 @@ private fun PlayerTimeline(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = formatTime(state.positionMs),
-            color = Color.White.copy(alpha = 0.8f),
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Medium,
-            modifier = Modifier.width(58.dp),
-            textAlign = TextAlign.Center,
-        )
-
-        val duration = state.durationMs.coerceAtLeast(1L)
-        val progress = (state.positionMs.toFloat() / duration).coerceIn(0f, 1f)
-        val bufferedProgress = (state.bufferedPositionMs.toFloat() / duration).coerceIn(0f, 1f)
+        if (state.isLive) {
+            LiveLabel(state, state.liveDelayMs)
+        } else {
+            Text(
+                text = formatTime(state.positionMs),
+                color = Color.White.copy(alpha = 0.8f),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.width(58.dp),
+                textAlign = TextAlign.Center,
+            )
+        }
 
         Box(
             modifier = Modifier
@@ -785,16 +906,23 @@ private fun PlayerTimeline(
                 .height(26.dp),
             contentAlignment = Alignment.Center,
         ) {
-            TimelineTrack(bufferedProgress = bufferedProgress, modifier = Modifier.fillMaxWidth())
+            TimelineTrack(
+                bufferedProgress = if (state.isLive) 0f else state.progressAt(state.bufferedPositionMs),
+                modifier = Modifier.fillMaxWidth(),
+            )
             Slider(
-                value = progress,
-                onValueChange = { actions.onSeekTo((it * duration).toLong()) },
+                value = if (state.liveDelayMs == 0L && state.isLive) 1f else state.progressAt(state.positionMs),
+                enabled = state.canSeek,
+                onValueChange = { actions.onSeekTo(state.timeAt(it)) },
                 colors = SliderDefaults.colors(
                     thumbColor = Color.White,
                     activeTrackColor = AccentPurple,
                     inactiveTrackColor = Color.Transparent,
                     activeTickColor = Color.Transparent,
                     inactiveTickColor = Color.Transparent,
+                    disabledThumbColor = Color.Transparent,
+                    disabledActiveTrackColor = AccentPurple,
+                    disabledInactiveTrackColor = Color.Transparent,
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -802,23 +930,11 @@ private fun PlayerTimeline(
             )
         }
 
-        var remainingTimeMode by remember { mutableStateOf(false) }
-        val rightTimeText = if (remainingTimeMode) {
-            "-" + formatTime((state.durationMs - state.positionMs).coerceAtLeast(0L))
+        if (state.isLive) {
+            GoLiveButton(state, actions)
         } else {
-            formatTime(state.durationMs)
+            TimeLabel(state.positionMs, state, modifier = Modifier.padding(horizontal = 8.dp))
         }
-
-        Text(
-            text = rightTimeText,
-            color = Color.White.copy(alpha = 0.8f),
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Medium,
-            modifier = Modifier
-                .width(58.dp)
-                .clickable { remainingTimeMode = !remainingTimeMode },
-            textAlign = TextAlign.Center,
-        )
     }
 }
 
@@ -831,12 +947,12 @@ private fun ModernTimeline(
     modifier: Modifier = Modifier,
 ) {
     val haptic = LocalHapticFeedback.current
-    val duration = state.durationMs.coerceAtLeast(1L)
-    val liveProgress = (state.positionMs.toFloat() / duration).coerceIn(0f, 1f)
+    val duration = (state.seekEndMs - state.seekStartMs).coerceAtLeast(1L)
+    val liveProgress = if (state.isLive && state.liveDelayMs == 0L) 1f else state.progressAt(state.positionMs)
     var isScrubbing by remember { mutableStateOf(false) }
     var scrubProgress by remember { mutableFloatStateOf(liveProgress) }
     val displayProgress = if (isScrubbing) scrubProgress else liveProgress
-    val displayPosition = (displayProgress * duration).toLong()
+    val displayPosition = state.timeAt(displayProgress)
 
     val step = remember(duration) {
         when {
@@ -868,18 +984,19 @@ private fun ModernTimeline(
             ) {
                 TimelineTrack(
                     progress = displayProgress,
-                    bufferedProgress = (state.bufferedPositionMs.toFloat() / duration).coerceIn(0f, 1f),
+                    bufferedProgress = if (state.isLive) 0f else state.progressAt(state.bufferedPositionMs),
                     showThumb = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Slider(
                     value = displayProgress,
+                    enabled = state.canSeek,
                     onValueChange = {
                         isScrubbing = true
                         scrubProgress = it
-                        actions.onSeekTo((it * duration).toLong())
+                        actions.onSeekTo(state.timeAt(it))
 
-                        val currentStep = ((it * duration).toLong()) / step
+                        val currentStep = state.timeAt(it) / step
                         if (currentStep != lastTriggeredStep) {
                             lastTriggeredStep = currentStep
                             if (hapticsEnabled && hapticsIntensity != "Light") {
@@ -896,6 +1013,9 @@ private fun ModernTimeline(
                         inactiveTrackColor = Color.Transparent,
                         activeTickColor = Color.Transparent,
                         inactiveTickColor = Color.Transparent,
+                        disabledThumbColor = Color.Transparent,
+                        disabledActiveTrackColor = Color.Transparent,
+                        disabledInactiveTrackColor = Color.Transparent,
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -910,20 +1030,114 @@ private fun ModernTimeline(
                 .padding(horizontal = 10.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
+            if (state.isLive) {
+                LiveLabel(state, state.live?.delayMs(displayPosition) ?: 0L)
+                GoLiveButton(state, actions)
+            } else {
+                Text(
+                    text = formatTime(displayPosition),
+                    color = Color.White.copy(alpha = 0.76f),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                )
+                TimeLabel(displayPosition, state)
+            }
+        }
+    }
+}
+
+/** For a channel, the programme that is on comes first. */
+@Composable
+private fun PlayerTitle(state: PlayerControlsState, fontSize: TextUnit, modifier: Modifier = Modifier) {
+    Column(modifier = modifier) {
+        Text(
+            text = state.programme?.title ?: state.title,
+            color = Color.White,
+            fontSize = fontSize,
+            lineHeight = fontSize * 1.2f,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (state.programme != null) {
             Text(
-                text = formatTime(displayPosition),
-                color = Color.White.copy(alpha = 0.76f),
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-            )
-            Text(
-                text = "-" + formatTime((duration - displayPosition).coerceAtLeast(0L)),
-                color = Color.White.copy(alpha = 0.76f),
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
+                text = "${state.title} • ${timeOfDay(state.programme.startMs)} - ${timeOfDay(state.programme.endMs)}",
+                color = Color.White.copy(alpha = 0.7f),
+                fontSize = 11.sp,
+                lineHeight = 14.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
+}
+
+@Composable
+private fun Clock() {
+    val now by rememberNow()
+    Text(
+        text = timeOfDay(now),
+        color = Color.White.copy(alpha = 0.85f),
+        fontSize = 14.sp,
+        fontWeight = FontWeight.Medium,
+        modifier = Modifier.padding(horizontal = 8.dp),
+    )
+}
+
+/** Says that it is live, or how far behind it is. */
+@Composable
+private fun LiveLabel(state: PlayerControlsState, delayMs: Long) {
+    if (delayMs > 0L) {
+        Text(
+            text = "-" + formatShortTime(delayMs),
+            color = Color.White.copy(alpha = 0.8f),
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.padding(horizontal = 8.dp),
+        )
+    } else {
+        Box(modifier = Modifier.padding(horizontal = 8.dp)) {
+            LiveBadge(isAtEdge = state.isPlaying)
+        }
+    }
+}
+
+@Composable
+private fun GoLiveButton(state: PlayerControlsState, actions: PlayerControlsActions) {
+    if (!state.canSeek || (state.liveDelayMs == 0L && (state.isPlaying || state.isBuffering))) return
+    TextButton(
+        onClick = actions.onGoLive,
+        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+        modifier = Modifier.height(30.dp),
+    ) {
+        Text(text = "Go live", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+private enum class TimeLabelMode { DURATION, REMAINING, ENDS_AT }
+
+/** A touch goes from the duration to what is left, and to the time at which it ends. */
+@Composable
+private fun TimeLabel(positionMs: Long, state: PlayerControlsState, modifier: Modifier = Modifier) {
+    var mode by rememberSaveable { mutableStateOf(TimeLabelMode.DURATION) }
+    val remainingMs = (state.durationMs - positionMs).coerceAtLeast(0L)
+    Text(
+        text = when (mode) {
+            TimeLabelMode.DURATION -> formatTime(state.durationMs)
+            TimeLabelMode.REMAINING -> "-" + formatTime(remainingMs)
+            TimeLabelMode.ENDS_AT -> {
+                val now by rememberNow()
+                "Ends at ${timeOfDay(now + (remainingMs / state.currentSpeed.coerceAtLeast(0.1f)).toLong())}"
+            }
+        },
+        color = Color.White.copy(alpha = 0.8f),
+        fontSize = 12.sp,
+        fontWeight = FontWeight.Medium,
+        modifier = modifier
+            .clip(RoundedCornerShape(6.dp))
+            .clickable { mode = TimeLabelMode.entries[(mode.ordinal + 1) % TimeLabelMode.entries.size] }
+            .padding(horizontal = 4.dp, vertical = 2.dp),
+    )
 }
 
 @Composable
@@ -1134,4 +1348,10 @@ private fun formatTime(ms: Long): String {
     } else {
         String.format("%02d:%02d", mins, secs)
     }
+}
+
+/** Without the zeros at the front: 0:20, 1:05. */
+private fun formatShortTime(ms: Long): String {
+    val seconds = (ms + 500) / 1000
+    return String.format("%d:%02d", seconds / 60, seconds % 60)
 }

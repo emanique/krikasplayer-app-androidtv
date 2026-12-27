@@ -14,7 +14,7 @@ import android.app.Activity
 import androidx.compose.ui.platform.LocalContext
 import com.stremio.mobile.server.formatServerErrorMessage
 import com.stremio.mobile.server.StreamingServerState
-import androidx.activity.compose.BackHandler
+import com.stremio.mobile.presentation.components.LayerBackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
@@ -196,9 +196,6 @@ fun StremioMobileApp(viewModel: MainViewModel) {
                     onServerSettingsChanged = viewModel::reloadServerSettings,
                     accountProfiles = accountProfiles,
                     accountProfilesActions = accountProfilesActions,
-                    onAuthenticateTrakt = viewModel::authenticateTrakt,
-                    onLogoutTrakt = viewModel::logoutTrakt,
-                    onInstallTraktAddon = viewModel::installTraktAddon,
                     onSetAutoStartOnBoot = viewModel::setAutoStartOnBoot,
                     onSetServerInForeground = viewModel::setServerInForeground,
                     onSetMobileDataWarning = viewModel::setMobileDataWarning,
@@ -233,14 +230,23 @@ fun StremioMobileApp(viewModel: MainViewModel) {
                 )
             } else {
                 AuthFlow(
+                    server = state.server,
+                    serverSelection = serverSelection,
+                    hasAccounts = state.hasAccounts,
                     isLoading = state.account.isLoading,
                     error = state.account.error,
-                    onLogin = viewModel::login,
-                    onFacebookLogin = viewModel::loginWithFacebook,
-                    onFacebookLoginError = viewModel::setAccountError,
-                    onSignup = viewModel::signup,
-                    onAuthKey = viewModel::loginWithAuthKey,
-                    onClearError = viewModel::clearAccountError,
+                    actions = remember(viewModel) {
+                        AuthActions(
+                            onUseServer = viewModel::useServer,
+                            onAddServer = viewModel::addServer,
+                            onRemoveServer = viewModel::removeServer,
+                            onLogin = viewModel::login,
+                            onSignup = { email, password -> viewModel.signup(email, password) },
+                            onAskReset = viewModel::askPasswordReset,
+                            onReset = viewModel::resetPassword,
+                            onClearError = viewModel::clearAccountError,
+                        )
+                    },
                 )
             }
 
@@ -248,7 +254,7 @@ fun StremioMobileApp(viewModel: MainViewModel) {
 
             TvFocusLayer(active = topLayer == AppLayer.Search) {
             if (isTvLayout && state.account.isAuthenticated && state.isSearchOpen) {
-                BackHandler { if (isTvSearchMenuOpen) viewModel.clearSearch() else tvSearchMenuFocus.tryFocus() }
+                LayerBackHandler { if (isTvSearchMenuOpen) viewModel.clearSearch() else tvSearchMenuFocus.tryFocus() }
                 TvSearchScreen(
                     query = state.searchQuery,
                     results = state.searchResults,
@@ -290,7 +296,7 @@ fun StremioMobileApp(viewModel: MainViewModel) {
 
             TvFocusLayer(active = topLayer == AppLayer.Details) {
             state.selectedDetails?.takeUnless { isTvLayout }?.let { details ->
-                BackHandler(onBack = viewModel::closeDetails)
+                LayerBackHandler(onBack = viewModel::closeDetails)
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -322,7 +328,7 @@ fun StremioMobileApp(viewModel: MainViewModel) {
 
             TvFocusLayer(active = topLayer == AppLayer.AddonDetails) {
             state.selectedAddonDetails?.let { details ->
-                BackHandler(onBack = viewModel::closeAddonDetails)
+                LayerBackHandler(onBack = viewModel::closeAddonDetails)
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -353,7 +359,7 @@ fun StremioMobileApp(viewModel: MainViewModel) {
             }
 
             if (streamsState.isResuming && !streamsState.isOpen && !isPlayerOpen) {
-                BackHandler(onBack = viewModel::cancelContinueWatching)
+                LayerBackHandler(onBack = viewModel::cancelContinueWatching)
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
@@ -374,7 +380,7 @@ fun StremioMobileApp(viewModel: MainViewModel) {
             TvFocusLayer(active = topLayer == AppLayer.Streams) {
             val streamsItem = streamsState.forItem
             if (isTvLayout && streamsState.isOpen && streamsItem != null) {
-                BackHandler {
+                LayerBackHandler {
                     if (streamsState.isSeries && streamsState.selectedVideoId != null) {
                         viewModel.backToEpisodes()
                     } else {
@@ -410,7 +416,7 @@ fun StremioMobileApp(viewModel: MainViewModel) {
                     },
                 )
             } else if (streamsState.isOpen) {
-                BackHandler {
+                LayerBackHandler {
                     if (streamsState.isSeries && streamsState.selectedVideoId != null) {
                         viewModel.backToEpisodes()
                     } else {
@@ -527,12 +533,13 @@ fun StremioMobileApp(viewModel: MainViewModel) {
             var isServerErrorClosed by remember { mutableStateOf(false) }
             LaunchedEffect(state.server) {
                 if (state.server is StreamingServerState.Ready) isServerErrorClosed = false
-                if (state.server is StreamingServerState.Failed && !serverSelection.isLocal) {
+                val failed = state.server as? StreamingServerState.Failed
+                if (failed != null && !failed.isCertificateChanged && !serverSelection.isLocal) {
                     delay(10_000)
                     viewModel.startServer()
                 }
             }
-            if (state.server is StreamingServerState.Failed && !isServerErrorClosed) {
+            if (state.server is StreamingServerState.Failed && !isServerErrorClosed && (state.account.isAuthenticated || (state.server as StreamingServerState.Failed).isCertificateChanged)) {
                 val context = LocalContext.current
                 androidx.compose.material3.AlertDialog(
                     onDismissRequest = {
@@ -554,10 +561,11 @@ fun StremioMobileApp(viewModel: MainViewModel) {
                         )
                     },
                     confirmButton = {
+                        val isCertificateChanged = (state.server as StreamingServerState.Failed).isCertificateChanged
                         androidx.compose.material3.TextButton(
-                            onClick = viewModel::startServer
+                            onClick = if (isCertificateChanged) viewModel::acceptServerCertificate else viewModel::startServer
                         ) {
-                            Text(text = "Retry", color = AccentPurple, fontWeight = FontWeight.Bold)
+                            Text(text = if (isCertificateChanged) "Accept the new certificate" else "Retry", color = AccentPurple, fontWeight = FontWeight.Bold)
                         }
                     },
                     dismissButton = {
@@ -764,6 +772,7 @@ fun StremioMobileApp(viewModel: MainViewModel) {
 
             if (isPlayerOpen) {
                 val playbackState by viewModel.playbackState.collectAsStateWithLifecycle()
+                val channelGuide by viewModel.channelGuide.collectAsStateWithLifecycle()
                 PlayerScreen(
                     player = viewModel.getPlayer(),
                     activeUri = playbackState.activeUri,
@@ -796,6 +805,10 @@ fun StremioMobileApp(viewModel: MainViewModel) {
                     showNoSeedsBanner = state.showNoSeedsBanner,
                     noSeedsReason = state.noSeedsReason,
                     onPlayNextBestStream = { viewModel.playNextBestStream() },
+                    isChannel = channelGuide.isChannel,
+                    channelGuide = channelGuide.guide,
+                    isChannelGuideLoading = channelGuide.isLoading,
+                    getStreamLinks = viewModel::getStreamLinks,
                     globalUiStyle = if (state.playerUiStyle == "global") state.globalUiStyle else state.playerUiStyle,
                     glassEffectsMode = state.glassEffectsMode,
                     globalGlassAlpha = state.globalGlassAlpha,
@@ -846,9 +859,6 @@ private fun BoardScreen(
     onServerSettingsChanged: () -> Unit,
     accountProfiles: AccountProfilesUiState,
     accountProfilesActions: AccountProfilesActions,
-    onAuthenticateTrakt: (Context) -> Unit,
-    onLogoutTrakt: () -> Unit,
-    onInstallTraktAddon: () -> Unit,
     onSetAutoStartOnBoot: (Boolean) -> Unit,
     onSetServerInForeground: (Boolean) -> Unit,
     onSetMobileDataWarning: (Boolean) -> Unit,
@@ -891,11 +901,11 @@ private fun BoardScreen(
     }
 
     val tvLayout = isTvLayout()
-    // As in the Stremio app for Android TV, Back opens the menu, and leaves the app from there.
+    // As usual on a television, Back opens the menu, and leaves the app from there.
     val tvMenuFocus = remember { FocusRequester() }
     var isTvMenuOpen by remember { mutableStateOf(false) }
     var isTvCalendarOpen by rememberSaveable { mutableStateOf(false) }
-    BackHandler(enabled = tvLayout && !isTvMenuOpen) { tvMenuFocus.tryFocus() }
+    LayerBackHandler(enabled = tvLayout && !isTvMenuOpen) { tvMenuFocus.tryFocus() }
     LaunchedEffect(state.account.authKey) { accountProfilesActions.onLoad() }
     val currentProfile = accountProfiles.profiles.firstOrNull { it.isCurrent }
     LaunchedEffect(isManageProfilesRequested) {
@@ -907,7 +917,7 @@ private fun BoardScreen(
             onManageProfilesHandled()
         }
     }
-    BackHandler(
+    LayerBackHandler(
         enabled = (state.selectedSection == MainSection.Settings && settingsSubScreen != SettingsSubScreen.Main) ||
                 (state.selectedSection == MainSection.Discover && state.discoverCatalogRequest != null && (!tvLayout || state.isDiscoverSeeAll))
     ) {
@@ -1240,10 +1250,6 @@ private fun BoardScreen(
                             item {
                                 GeneralSettingsScreen(
                                     isAuthenticated = state.account.isAuthenticated,
-                                    isTraktAuthenticated = state.isTraktAuthenticated,
-                                    onAuthenticateTrakt = onAuthenticateTrakt,
-                                    onLogoutTrakt = onLogoutTrakt,
-                                    onInstallTraktAddon = onInstallTraktAddon,
                                     onBack = { settingsSubScreen = SettingsSubScreen.Main }
                                 )
                             }
@@ -1526,7 +1532,7 @@ private fun TvSections(
     }
 }
 
-/** The layout of the Stremio app for Android TV, which needs a wide screen. */
+/** The layout for televisions, which needs a wide screen. */
 @Composable
 private fun isTvLayout(): Boolean = LocalIsTv.current && LocalConfiguration.current.screenWidthDp >= 600
 

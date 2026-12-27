@@ -1,5 +1,6 @@
 package com.stremio.mobile.server
 
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import kotlinx.coroutines.Dispatchers
@@ -29,16 +30,30 @@ class SelectableServerController(
         }
 
         if (local.state.value !is StreamingServerState.Stopped) local.stop()
-        val ready = StreamingServerState.Ready(selection.selected)
-        if (mutableState.value != ready) mutableState.value = StreamingServerState.Starting
+        if (mutableState.value != StreamingServerState.Ready(selection.selected)) {
+            mutableState.value = StreamingServerState.Starting
+        }
+        val address = try {
+            withContext(Dispatchers.IO) { ServerCertificates.secure(selection.selected) }
+        } catch (e: IOException) {
+            mutableState.value = StreamingServerState.Failed(
+                e.message ?: "The server did not answer.",
+                isCertificateChanged = e is CertificateChangedException,
+            )
+            return@withLock
+        }
+        // Another one may have been chosen in the meantime: it has its own start.
+        if (store.selection.value.selected != selection.selected) return@withLock
+        if (address != selection.selected) store.replace(selection.selected, address)
+        val ready = StreamingServerState.Ready(address)
         repeat(ATTEMPTS) { attempt ->
-            if (isReachable(selection.selected)) {
+            if (isReachable(address)) {
                 mutableState.value = ready
                 return@withLock
             }
             if (attempt < ATTEMPTS - 1) delay(500)
         }
-        mutableState.value = StreamingServerState.Failed("Server ${selection.selected} is not reachable from this device.")
+        mutableState.value = StreamingServerState.Failed("Server $address is not reachable from this device.")
     }
 
     override suspend fun stop() = mutex.withLock {

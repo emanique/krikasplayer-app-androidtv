@@ -16,8 +16,8 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
-/** [url] is https when the server has a certificate and that address works from here. */
-data class FoundServer(val name: String, val version: String, val ip: String, val url: String)
+/** [url] is https when the server has a certificate. */
+data class FoundServer(val name: String, val version: String, val ip: String, val url: String, val isSecure: Boolean = false)
 
 /**
  * Looks for central servers on the local network: every address of the networks this device is on
@@ -26,7 +26,6 @@ data class FoundServer(val name: String, val version: String, val ip: String, va
  */
 object ServerSearch {
     private const val HTTP_PORT = 11470
-    private const val HTTPS_PORT = 12470
     private const val CONNECT_TIMEOUT_MS = 1_200
     private const val ANSWER_TIMEOUT_MS = 8_000
     private const val PARALLEL = 128
@@ -43,12 +42,10 @@ object ServerSearch {
     fun candidates(own: List<String>): List<String> =
         own.map { it.substringBeforeLast('.') }.distinct().flatMap { net -> (1..254).map { "$net.$it" } }
 
-    fun httpsUrl(ip: String, domain: String) = "https://${ip.replace('.', '-')}.$domain:$HTTPS_PORT"
-
-    /** True when [url] is a server at [ip], by its number or by its certificate name. */
+    /** True when [url] is a server at [ip], by its number. */
     fun isAt(url: String, ip: String): Boolean {
         val host = runCatching { URI(url).host }.getOrNull() ?: return false
-        return host == ip || host.startsWith(ip.replace('.', '-') + ".")
+        return host == ip
     }
 
     /**
@@ -57,7 +54,7 @@ object ServerSearch {
      */
     fun addressFor(server: FoundServer, selection: ServerSelection): String =
         (listOf(selection.selected) + selection.servers).firstOrNull {
-            isAt(it, server.ip) && (it.startsWith("https://") || !server.url.startsWith("https://"))
+            isAt(it, server.ip) && (it.startsWith("https://") || !server.isSecure)
         } ?: server.url
 
     /** Only Wi-Fi and cable: the mobile network also gives private addresses. */
@@ -81,14 +78,15 @@ object ServerSearch {
         val answer = JSONObject(get("http://$ip:$HTTP_PORT/dashboard.json"))
         if (!answer.has("cache")) return null
         val server = answer.getJSONObject("server")
-        val domain = server.optString("httpsDomain").takeUnless { it.isEmpty() || server.isNull("httpsDomain") }
-        // Some routers refuse names that lead to a local address: the plain address then.
-        val secure = domain?.let { httpsUrl(ip, it) }?.takeIf { runCatching { get("$it/heartbeat") }.isSuccess }
+        // The certificate is only read and kept when the person chooses the server.
+        val secure = server.optString("httpsAddress").takeUnless { it.isEmpty() || server.isNull("httpsAddress") }
+            ?.let(ServerSelectionStore::normalize)
         FoundServer(
             name = server.optString("name").takeUnless { it.isEmpty() || server.isNull("name") } ?: ip,
             version = server.getString("version"),
             ip = ip,
-            url = secure ?: "http://$ip:$HTTP_PORT",
+            isSecure = secure != null,
+            url = "http://$ip:$HTTP_PORT",
         )
     }.getOrNull()
 

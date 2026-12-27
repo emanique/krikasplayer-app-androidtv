@@ -3,7 +3,7 @@ package com.stremio.mobile.presentation.screens
 import com.stremio.mobile.presentation.components.tvTextFieldKeys
 import com.stremio.mobile.presentation.components.LocalIsTv
 import com.stremio.mobile.presentation.components.tvSkipFocus
-import androidx.activity.compose.BackHandler
+import com.stremio.mobile.presentation.components.LayerBackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -80,7 +80,7 @@ fun SearchResultsScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    BackHandler(onBack = onBack)
+    LayerBackHandler(onBack = onBack)
 
     var localQuery by remember {
         mutableStateOf(

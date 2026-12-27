@@ -56,7 +56,7 @@ class UpdateRepository(private val context: Context) {
             connectTimeout = 10_000
             readTimeout = 10_000
             setRequestProperty("Accept", "application/vnd.github+json")
-            setRequestProperty("User-Agent", "StremioMobile/${BuildConfig.VERSION_NAME}")
+            setRequestProperty("User-Agent", "KriKasPlayer/${BuildConfig.VERSION_NAME}")
         }
 
         connection.use {
@@ -161,7 +161,7 @@ class UpdateRepository(private val context: Context) {
                         connectTimeout = 15_000
                         readTimeout = 30_000
                         setRequestProperty("Accept", "application/vnd.android.package-archive")
-                        setRequestProperty("User-Agent", "StremioMobile/${BuildConfig.VERSION_NAME}")
+                        setRequestProperty("User-Agent", "KriKasPlayer/${BuildConfig.VERSION_NAME}")
                     }
                 },
                 onProgress = { read, total -> _downloadProgress.value = read to total },
@@ -199,7 +199,7 @@ class UpdateRepository(private val context: Context) {
             connectTimeout = 10_000
             readTimeout = 10_000
             setRequestProperty("Accept", "text/plain")
-            setRequestProperty("User-Agent", "StremioMobile/${BuildConfig.VERSION_NAME}")
+            setRequestProperty("User-Agent", "KriKasPlayer/${BuildConfig.VERSION_NAME}")
         }
 
         return connection.use {

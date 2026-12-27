@@ -39,6 +39,9 @@ class MpvStreamPlayer(
     private val addedSubtitleIds = mutableSetOf<String>()
     private var resizeMode = PlayerResizeMode.FIT
 
+    private var relay: Pair<String, MpvRelay>? = null
+    private var isLive = false
+    private var audioDelayMs = 0L
     private var currentUri: Uri? = null
     private var currentStartPositionMs: Long = 0L
     private var currentSubtitles: List<ExternalSubtitle> = emptyList()
@@ -163,7 +166,9 @@ class MpvStreamPlayer(
         preferredSubtitleLang: String?,
         settings: com.stremio.core.types.profile.Profile.Settings?,
         convertedUri: Uri?,
+        isLive: Boolean,
     ) {
+        this.isLive = isLive
         currentUri = uri
         currentStartPositionMs = startPositionMs
         currentSubtitles = subtitles
@@ -205,6 +210,13 @@ class MpvStreamPlayer(
     override fun setPlaybackSpeed(speed: Float) {
         if (!initialized) return
         MPVLib.setPropertyDouble("speed", speed.toDouble())
+        publishState()
+    }
+
+    override fun setAudioDelay(delayMs: Long) {
+        audioDelayMs = delayMs
+        if (!initialized) return
+        MPVLib.setPropertyDouble("audio-delay", delayMs / 1000.0)
         publishState()
     }
 
@@ -263,6 +275,8 @@ class MpvStreamPlayer(
         runCatching { MPVLib.removeObserver(observer) }
         view?.destroy()
         view = null
+        relay?.second?.close()
+        relay = null
         initialized = false
         mutableRuntimeState.value = PlayerRuntimeState()
     }
@@ -272,15 +286,28 @@ class MpvStreamPlayer(
         if (!initialized || !surfaceReady) return
         if (!force && fileLoaded) return
 
+        val address = reachable(uri.toString())
         val startSeconds = currentStartPositionMs / 1000.0
         val command = if (startSeconds > 0.0) {
-            arrayOf("loadfile", uri.toString(), "replace", "-1", "start=$startSeconds")
+            arrayOf("loadfile", address, "replace", "-1", "start=$startSeconds")
         } else {
-            arrayOf("loadfile", uri.toString(), "replace")
+            arrayOf("loadfile", address, "replace")
         }
         MPVLib.command(command)
         MPVLib.setPropertyBoolean("pause", false)
         publishState(error = null, ended = false)
+    }
+
+    /** The address from which mpv can read [url]. */
+    private fun reachable(url: String): String {
+        if (!MpvRelay.isNeededFor(url)) return url
+        val server = "https://" + url.removePrefix("https://").substringBefore('/')
+        val current = relay?.takeIf { it.first == server }?.second ?: MpvRelay(server).also {
+            relay?.second?.close()
+            relay = server to it
+            MPVLib.setPropertyString("http-header-fields", it.header)
+        }
+        return current.address + url.removePrefix(server)
     }
 
     private fun addMissingExternalSubtitles() {
@@ -292,7 +319,7 @@ class MpvStreamPlayer(
             MPVLib.command(
                 arrayOf(
                     "sub-add",
-                    ServerStreamUrls.subtitle(subtitle.url),
+                    reachable(ServerStreamUrls.subtitle(subtitle.url)),
                     if (select || subtitle.local) "select" else "auto",
                     externalLabel(subtitle),
                     subtitle.lang,
@@ -347,6 +374,12 @@ class MpvStreamPlayer(
         val height = runCatching { MPVLib.getPropertyInt("height") }.getOrNull() ?: 0
         val fps = runCatching { MPVLib.getPropertyDouble("container-fps") }.getOrNull()?.toFloat() ?: 0f
 
+        val live = if (isLive) {
+            LiveWindow.ofMpvCache(propertyReader.getString("demuxer-cache-state"), LIVE_CUSHION_MS)
+        } else {
+            null
+        }
+
         mutableRuntimeState.value = PlayerRuntimeState(
             isPlaying = !paused && !buffering && error == null && !ended,
             isBuffering = buffering || (!fileLoaded && error == null && !ended),
@@ -362,6 +395,8 @@ class MpvStreamPlayer(
             videoWidth = width,
             videoHeight = height,
             videoFrameRate = fps,
+            live = live,
+            audioDelayMs = audioDelayMs,
         )
     }
 
@@ -385,6 +420,12 @@ class MpvStreamPlayer(
             exclusive = external.exclusive,
         )
     }
+
+    private companion object {
+        /** Kept between the picture and the newest that arrived. */
+        const val LIVE_CUSHION_MS = 6_000L
+    }
+
     private class StremioMpvView(
         context: Context,
         private val settings: com.stremio.core.types.profile.Profile.Settings?,
@@ -421,6 +462,7 @@ class MpvStreamPlayer(
 
             MPVLib.setOptionString("ao", "audiotrack,opensles")
             MPVLib.setOptionString("audio-set-media-role", "yes")
+            MPVLib.setOptionString("ytdl", "no")
             MPVLib.setOptionString("tls-verify", "yes")
             MPVLib.setOptionString("tls-ca-file", "${context.filesDir.absolutePath}/cacert.pem")
             MPVLib.setOptionString("input-default-bindings", "yes")

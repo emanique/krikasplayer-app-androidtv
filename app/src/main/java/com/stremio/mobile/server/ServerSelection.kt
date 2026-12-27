@@ -44,10 +44,17 @@ class ServerSelectionStore(context: Context) {
         save(value.copy(servers = value.servers - url))
     }
 
+    /** The same server at another address: the https one, once its certificate is accepted. */
+    fun replace(old: String, new: String) {
+        val value = mutableSelection.value
+        val servers = value.servers.map { if (it == old) new else it }.distinct()
+        save(ServerSelection(if (value.selected == old) new else value.selected, servers))
+    }
+
     private fun load(): ServerSelection {
         val servers = preferences.getString(KEY_LIST, null)?.split('\n')?.filter { it.isNotBlank() }
-            .orEmpty()
-        val selected = preferences.getString(KEY_SELECTED, null) ?: LOCAL_URL
+            .orEmpty().map(::withoutCertificateName)
+        val selected = preferences.getString(KEY_SELECTED, null)?.let(::withoutCertificateName) ?: LOCAL_URL
         return ServerSelection(selected, (listOf(LOCAL_URL) + servers + selected).distinct())
     }
 
@@ -70,7 +77,19 @@ class ServerSelectionStore(context: Context) {
         var current: String = LOCAL_URL
             private set
 
-        /** "host:port" is accepted as http. Path, query and default ports are dropped. */
+        private val CERTIFICATE_NAME = Regex("https://(\\d+)-(\\d+)-(\\d+)-(\\d+)\\.[^/]+:12470")
+
+        /**
+         * Up to version 1.4 a server had a name such as "192-168-1-5.example.net", good only with
+         * the certificate of that time. Now it is reached by its address.
+         */
+        internal fun withoutCertificateName(url: String): String =
+            CERTIFICATE_NAME.matchEntire(url)?.let { "http://${it.groupValues.drop(1).joinToString(".")}:11470" } ?: url
+
+        /**
+         * An address alone is the one of a server in its usual port, and "host:port" is http. Path,
+         * query and default ports are dropped.
+         */
         fun normalize(input: String): String? {
             val text = input.trim().let { if (it.contains("://")) it else "http://$it" }
             val uri = runCatching { URI(text) }.getOrNull() ?: return null
@@ -81,7 +100,11 @@ class ServerSelectionStore(context: Context) {
                 "https" -> 443
                 else -> return null
             }
-            val port = if (uri.port == -1 || uri.port == defaultPort) "" else ":${uri.port}"
+            val port = when {
+                uri.port == -1 && !input.contains("://") -> ":11470"
+                uri.port == -1 || uri.port == defaultPort -> ""
+                else -> ":${uri.port}"
+            }
             val local = host == "localhost" || host == "127.0.0.1"
             return if (local && port == ":11470") LOCAL_URL else "$scheme://$host$port"
         }

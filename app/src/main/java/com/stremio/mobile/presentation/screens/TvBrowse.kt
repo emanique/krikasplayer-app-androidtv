@@ -24,7 +24,7 @@ import androidx.compose.material.icons.automirrored.outlined.ViewList
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.runtime.MutableState
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.activity.compose.BackHandler
+import com.stremio.mobile.presentation.components.LayerBackHandler
 import android.content.Context
 import com.stremio.mobile.presentation.components.tryFocus
 import androidx.compose.foundation.layout.Column
@@ -654,7 +654,7 @@ private fun TvGridScreen(
     val density = LocalDensity.current
     // The row before the one in focus stays partly in sight.
     val spec = remember(density) { pinnedAt(with(density) { 170.dp.toPx() }) }
-    BackHandler(enabled = isInGrid) { filtersFocus.tryFocus() }
+    LayerBackHandler(enabled = isInGrid) { filtersFocus.tryFocus() }
     Column(
         modifier = modifier
             .fillMaxSize()

@@ -96,7 +96,7 @@ abstract class InstallReleaseApk @Inject constructor(
 }
 
 tasks.register<Exec>("compileCoreJniLibs") {
-    workingDir = file("streamio-core-kotlin/stremio-core-kotlin")
+    workingDir = file("core/stremio-core-kotlin")
     if (org.apache.tools.ant.taskdefs.condition.Os.isFamily(org.apache.tools.ant.taskdefs.condition.Os.FAMILY_WINDOWS)) {
         commandLine("cmd", "/c", "..\\..\\gradlew.bat copyJniLibs")
     } else {

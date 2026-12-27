@@ -69,6 +69,7 @@ class PlaybackRepository(
             engine = engine,
             settings = settings,
             convertedUri = ServerStreamUrls.converted(url)?.let(Uri::parse),
+            isLive = option.isChannel,
         )
         core.playerVideoParamsChanged(videoFilename(option, url))
         return true

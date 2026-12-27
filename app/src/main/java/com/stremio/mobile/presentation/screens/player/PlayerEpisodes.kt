@@ -207,7 +207,7 @@ private fun Episodes(episodes: List<EpisodeOption>, currentVideoId: String?, onS
 
 /** A row that turns white under the remote control; [content] receives the colour of its text. */
 @Composable
-private fun ListRow(
+internal fun ListRow(
     background: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,

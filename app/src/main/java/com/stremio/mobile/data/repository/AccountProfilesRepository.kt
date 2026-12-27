@@ -2,6 +2,7 @@ package com.stremio.mobile.data.repository
 
 import android.content.Context
 import com.stremio.mobile.server.ServerAddons
+import com.stremio.mobile.server.ServerSelectionStore
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
@@ -36,8 +37,8 @@ data class AccountProfile(
 }
 
 /**
- * Stremio account profiles, the same ones the web player and the Windows app manage. They live on
- * the Stremio API; switching logs the core in with the profile's own key, and the key of the master
+ * The profiles of the account, the same ones the web player manages. They live on the server;
+ * switching logs the core in with the profile's own key, and the key of the master
  * account is kept on the device so there is always a way back.
  */
 class AccountProfilesRepository(context: Context) {
@@ -48,7 +49,7 @@ class AccountProfilesRepository(context: Context) {
         val currentIsMaster = user.isNull("parent_id")
         // A sub-profile only sees itself in its own user record, so read the list from the master.
         val owner = if (currentIsMaster) {
-            preferences.edit().putString(MASTER_KEY, currentKey).apply()
+            preferences.edit().putString(masterKeyName(), currentKey).apply()
             user
         } else {
             masterKey()?.let { key -> runCatching { getUser(key) }.getOrNull() } ?: user
@@ -157,9 +158,12 @@ class AccountProfilesRepository(context: Context) {
         return result.optString("authKey").ifEmpty { throw IOException("The API did not return a profile key") }
     }
 
-    fun forgetMasterKey() = preferences.edit().remove(MASTER_KEY).apply()
+    fun forgetMasterKey() = preferences.edit().remove(masterKeyName()).apply()
 
-    private fun masterKey(): String? = preferences.getString(MASTER_KEY, null)
+    private fun masterKey(): String? = preferences.getString(masterKeyName(), null)
+
+    /** Each server has its own accounts. */
+    private fun masterKeyName() = "$MASTER_KEY:${AccountSessions.hostOf(ServerSelectionStore.current)}"
 
     private suspend fun send(path: String, body: JSONObject): JSONObject = withContext(Dispatchers.IO) {
         val key = masterKey() ?: throw IOException("Log in with the main account to manage its profiles")
@@ -169,23 +173,7 @@ class AccountProfilesRepository(context: Context) {
     private fun getUser(key: String): JSONObject =
         call("getUser", JSONObject().put("type", "GetUser").put("authKey", key))
 
-    private fun call(path: String, body: JSONObject): JSONObject {
-        val connection = URL("https://api.strem.io/api/$path").openConnection() as HttpURLConnection
-        connection.requestMethod = "POST"
-        connection.doOutput = true
-        connection.connectTimeout = 15_000
-        connection.readTimeout = 20_000
-        connection.setRequestProperty("Content-Type", "application/json")
-        val response = try {
-            connection.outputStream.use { it.write(body.toString().toByteArray()) }
-            val stream = if (connection.responseCode < 400) connection.inputStream else connection.errorStream
-            JSONObject(stream?.bufferedReader()?.use { it.readText() }.orEmpty().ifEmpty { "{}" })
-        } finally {
-            connection.disconnect()
-        }
-        if (response.has("result")) return response.optJSONObject("result") ?: JSONObject()
-        throw IOException(response.optJSONObject("error")?.optString("message") ?: "Unexpected answer from Stremio")
-    }
+    private fun call(path: String, body: JSONObject): JSONObject = AccountApi.call(path, body)
 
     companion object {
         private const val MASTER_KEY = "master_key"

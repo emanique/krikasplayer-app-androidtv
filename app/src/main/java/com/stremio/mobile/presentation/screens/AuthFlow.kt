@@ -1,13 +1,9 @@
 package com.stremio.mobile.presentation.screens
 
+import com.stremio.mobile.presentation.components.tvInitialFocus
 import com.stremio.mobile.presentation.components.tvTextFieldKeys
 import androidx.activity.compose.BackHandler
 import com.stremio.mobile.presentation.components.LocalIsTv
-import android.net.Uri
-import android.content.Intent
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -24,15 +20,22 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.draw.clip
+import com.stremio.mobile.server.ServerSelection
+import com.stremio.mobile.server.StreamingServerState
+import com.stremio.mobile.server.formatServerErrorMessage
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -40,17 +43,17 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -64,107 +67,149 @@ import androidx.compose.ui.platform.LocalAutofillManager
 import com.stremio.mobile.core.theme.AccentPurple
 import com.stremio.mobile.core.theme.DarkMutedText
 import com.stremio.mobile.core.theme.DarkBackground
-import com.stremio.mobile.auth.FacebookBrowserLogin
 import com.stremio.mobile.presentation.components.StremioMark
 import com.stremio.mobile.presentation.components.ThemedButton
 import com.stremio.mobile.presentation.components.ThemedTextButton
 import com.stremio.mobile.presentation.components.StremioName
 
-enum class AuthScreen {
-    Intro,
-    Login,
-    Signup,
-}
+private enum class AuthScreen { Intro, Server, Login, Signup, AskReset, Reset }
 
+class AuthActions(
+    val onUseServer: (String) -> Unit,
+    val onAddServer: (String) -> Boolean,
+    val onRemoveServer: (String) -> Unit,
+    val onLogin: (email: String, password: String) -> Unit,
+    val onSignup: (email: String, password: String) -> Unit,
+    val onAskReset: (email: String, onAsked: (code: String?, file: String) -> Unit) -> Unit,
+    val onReset: (email: String, code: String, newPassword: String, onDone: () -> Unit) -> Unit,
+    val onClearError: () -> Unit,
+)
+
+/** The accounts are of the server in use, so the first thing to choose is the server. */
 @Composable
 fun AuthFlow(
+    server: StreamingServerState,
+    serverSelection: ServerSelection,
+    hasAccounts: Boolean?,
     isLoading: Boolean,
     error: String?,
-    onLogin: (String, String) -> Unit,
-    onFacebookLogin: (String) -> Unit,
-    onFacebookLoginError: (String) -> Unit,
-    onSignup: (String, String, Boolean) -> Unit,
-    onAuthKey: (String) -> Unit,
-    onClearError: () -> Unit,
+    actions: AuthActions,
 ) {
     var screen by rememberSaveable { mutableStateOf(AuthScreen.Intro) }
+    var email by rememberSaveable { mutableStateOf("") }
+    var resetCode by rememberSaveable { mutableStateOf<String?>(null) }
+    var resetFile by rememberSaveable { mutableStateOf("") }
 
-    BackHandler(enabled = screen != AuthScreen.Intro) {
-        onClearError()
-        screen = AuthScreen.Intro
+    fun open(next: AuthScreen) {
+        actions.onClearError()
+        screen = next
     }
 
-    if (screen == AuthScreen.Intro && LocalIsTv.current) {
-        TvLoginScreen(
-            isLoading = isLoading,
-            error = error,
-            onAuthKey = onAuthKey,
-            onLoginClicked = {
-                onClearError()
-                screen = AuthScreen.Login
-            },
-        )
-        return
+    BackHandler(enabled = screen != AuthScreen.Intro) {
+        open(if (screen == AuthScreen.AskReset || screen == AuthScreen.Reset) AuthScreen.Login else AuthScreen.Intro)
     }
 
     when (screen) {
         AuthScreen.Intro -> IntroScreen(
+            server = server,
+            serverSelection = serverSelection,
+            hasAccounts = hasAccounts,
             isLoading = isLoading,
             error = error,
-            onLoginClicked = {
-                onClearError()
-                screen = AuthScreen.Login
-            },
-            onFacebookLogin = onFacebookLogin,
-            onFacebookLoginError = onFacebookLoginError,
-            onClearError = onClearError,
-            onSignupClicked = {
-                onClearError()
-                screen = AuthScreen.Signup
-            },
+            onServer = { open(AuthScreen.Server) },
+            onLogin = { open(AuthScreen.Login) },
+            onSignup = { open(AuthScreen.Signup) },
         )
 
+        AuthScreen.Server -> AuthFormScaffold(
+            title = "Server",
+            subtitle = "This device has a server of its own. With a central server at home, the account, the library " +
+                "and the films are the same on every screen.",
+            isLoading = false,
+            error = (server as? StreamingServerState.Failed)?.let { formatServerErrorMessage(it.message) },
+            onBack = { open(AuthScreen.Intro) },
+        ) {
+            ServerSelectionCard(
+                selection = serverSelection,
+                onUse = actions.onUseServer,
+                onAdd = actions.onAddServer,
+                onRemove = actions.onRemoveServer,
+            )
+            AuthButton(text = "Continue", onClick = { open(AuthScreen.Intro) })
+        }
+
         AuthScreen.Login -> LoginScreen(
+            serverName = serverName(serverSelection),
+            email = email,
+            onEmailChange = { email = it },
             isLoading = isLoading,
             error = error,
-            onBack = {
-                onClearError()
-                screen = AuthScreen.Intro
-            },
-            onSubmit = onLogin,
-            onSignup = {
-                onClearError()
-                screen = AuthScreen.Signup
-            },
+            onBack = { open(AuthScreen.Intro) },
+            onSubmit = actions.onLogin,
+            onSignup = { open(AuthScreen.Signup) },
+            onForgot = { open(AuthScreen.AskReset) },
         )
 
         AuthScreen.Signup -> SignupScreen(
+            serverName = serverName(serverSelection),
             isLoading = isLoading,
             error = error,
-            onBack = {
-                onClearError()
-                screen = AuthScreen.Intro
-            },
-            onSubmit = onSignup,
-            onLogin = {
-                onClearError()
-                screen = AuthScreen.Login
-            },
+            onBack = { open(AuthScreen.Intro) },
+            onSubmit = actions.onSignup,
+            onLogin = { open(AuthScreen.Login) },
+        )
+
+        AuthScreen.AskReset -> AuthFormScaffold(
+            title = "New password",
+            subtitle = "The server writes a code that only who has access to it can read. It is good for one hour.",
+            isLoading = isLoading,
+            error = error,
+            onBack = { open(AuthScreen.Login) },
+        ) {
+            val ask = {
+                actions.onClearError()
+                actions.onAskReset(email) { code, file ->
+                    resetCode = code
+                    resetFile = file
+                    screen = AuthScreen.Reset
+                }
+            }
+            val isReady = !isLoading && email.isNotBlank()
+            AuthTextField(
+                value = email,
+                onValueChange = { email = it },
+                label = "Email",
+                onDone = { if (isReady) ask() },
+            )
+            AuthButton(text = "Get the code", enabled = isReady, onClick = ask)
+        }
+
+        AuthScreen.Reset -> ResetScreen(
+            code = resetCode,
+            file = resetFile,
+            isLoading = isLoading,
+            error = error,
+            onBack = { open(AuthScreen.Login) },
+            onSubmit = { code, password -> actions.onReset(email, code, password) { screen = AuthScreen.Login } },
         )
     }
 }
 
+private fun serverName(selection: ServerSelection): String =
+    if (selection.isLocal) "this device" else selection.selected.substringAfter("://").substringBefore(':')
+
 @Composable
 private fun IntroScreen(
+    server: StreamingServerState,
+    serverSelection: ServerSelection,
+    hasAccounts: Boolean?,
     isLoading: Boolean,
     error: String?,
-    onLoginClicked: () -> Unit,
-    onFacebookLogin: (String) -> Unit,
-    onFacebookLoginError: (String) -> Unit,
-    onClearError: () -> Unit,
-    onSignupClicked: () -> Unit,
+    onServer: () -> Unit,
+    onLogin: () -> Unit,
+    onSignup: () -> Unit,
 ) {
-    val context = LocalContext.current
+    val isTv = LocalIsTv.current
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -178,111 +223,122 @@ private fun IntroScreen(
                     ),
                 ),
             )
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-            .padding(horizontal = 31.dp),
+            .windowInsetsPadding(WindowInsets.safeDrawing),
+        contentAlignment = Alignment.Center,
     ) {
         Column(
             modifier = Modifier
+                .widthIn(max = 480.dp)
                 .fillMaxWidth()
-                .align(Alignment.Center),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 31.dp, vertical = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(if (isTv) 12.dp else 18.dp),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(22.dp),
             ) {
-                StremioMark(modifier = Modifier.size(58.dp))
-                StremioName(fontSize = 32.sp, color = Color.White)
+                StremioMark(modifier = Modifier.size(if (isTv) 44.dp else 58.dp))
+                StremioName(fontSize = if (isTv) 26.sp else 32.sp, color = Color.White)
             }
-            Spacer(modifier = Modifier.height(68.dp))
+            if (!isTv) Spacer(modifier = Modifier.height(30.dp))
             Text(
                 text = "Your films, on every screen",
                 color = Color.White,
-                fontSize = 35.sp,
-                lineHeight = 40.sp,
+                fontSize = if (isTv) 24.sp else 35.sp,
+                lineHeight = if (isTv) 30.sp else 40.sp,
                 fontWeight = FontWeight.Bold,
             )
             Text(
                 text = "What your home keeps and your add-ons bring, in one place",
                 color = DarkMutedText,
-                fontSize = 18.sp,
+                fontSize = if (isTv) 15.sp else 18.sp,
                 lineHeight = 24.sp,
             )
-            Spacer(modifier = Modifier.height(34.dp))
-            AuthButton(text = "Sign up", enabled = !isLoading, onClick = onSignupClicked)
-            AuthButton(
-                text = if (isLoading) "Connecting..." else "Continue with Facebook",
-                containerColor = Color(0xFF126FFF),
-                enabled = !isLoading,
-                onClick = {
-                    onClearError()
-                    val state = FacebookBrowserLogin.newState()
-                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(FacebookBrowserLogin.loginUrl(state)))
-                    runCatching { context.startActivity(intent) }
-                        .onSuccess { onFacebookLogin(state) }
-                        .onFailure { onFacebookLoginError("No browser found to log in with Facebook.") }
-                },
-            )
-            if (isLoading) {
-                CircularProgressIndicator(
-                    modifier = Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .size(28.dp),
-                    color = Color.White,
+            if (!isTv) Spacer(modifier = Modifier.height(10.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Color(0x1FFFFFFF))
+                    .padding(start = 16.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Server: ${serverName(serverSelection)}",
+                        color = Color.White,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        text = when (server) {
+                            is StreamingServerState.Ready -> if (server.baseUrl.startsWith("https://")) "Connected, with its certificate" else "Ready"
+                            is StreamingServerState.Failed -> formatServerErrorMessage(server.message)
+                            else -> "Connecting\u2026"
+                        },
+                        color = if (server is StreamingServerState.Failed) Color(0xFFFFC66D) else DarkMutedText,
+                        fontSize = 13.sp,
+                    )
+                }
+                ThemedTextButton(text = "Change", onClick = onServer)
+            }
+            val isReady = server is StreamingServerState.Ready && !isLoading
+            // On a server where nobody has an account, making the first one comes first.
+            if (hasAccounts == false) {
+                AuthButton(text = "Create the first account", enabled = isReady, isMain = true, onClick = onSignup)
+                Text(
+                    text = "The first account is the main one of this server. More can be added later.",
+                    color = DarkMutedText,
+                    fontSize = 14.sp,
+                )
+            } else {
+                AuthButton(text = "Log in", enabled = isReady, isMain = true, onClick = onLogin)
+                AuthButton(
+                    text = "Create an account",
+                    containerColor = Color(0x33FFFFFF),
+                    enabled = isReady,
+                    onClick = onSignup,
                 )
             }
             if (error != null) {
-                Text(
-                    text = error,
-                    color = Color(0xFFFFC66D),
-                    fontSize = 14.sp,
-                    lineHeight = 19.sp,
-                )
+                Text(text = error, color = Color(0xFFFFC66D), fontSize = 14.sp, lineHeight = 19.sp)
             }
-            Spacer(modifier = Modifier.height(24.dp))
-            Text(
-                text = "Already have an account?",
-                modifier = Modifier.align(Alignment.CenterHorizontally),
-                color = DarkMutedText,
-                fontSize = 18.sp,
-            )
-            ThemedTextButton(
-                text = "Log in",
-                onClick = onLoginClicked,
-                modifier = Modifier.align(Alignment.CenterHorizontally),
-            )
         }
     }
 }
 
-private tailrec fun Context.findActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> null
-}
-
 @Composable
 private fun LoginScreen(
+    serverName: String,
+    email: String,
+    onEmailChange: (String) -> Unit,
     isLoading: Boolean,
     error: String?,
     onBack: () -> Unit,
     onSubmit: (String, String) -> Unit,
     onSignup: () -> Unit,
+    onForgot: () -> Unit,
 ) {
-    var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
     val autofillManager = LocalAutofillManager.current
 
+    fun submit() {
+        if (isLoading) return
+        autofillManager?.commit()
+        onSubmit(email, password)
+    }
+
     AuthFormScaffold(
         title = "Log in",
-        subtitle = "Use your Stremio account to sync your library, addons, and continue watching.",
+        subtitle = "With the account you have on $serverName.",
         isLoading = isLoading,
         error = error,
         onBack = onBack,
     ) {
         AuthTextField(
             value = email,
-            onValueChange = { email = it },
+            onValueChange = onEmailChange,
             label = "Email",
             modifier = Modifier.semantics { contentType = ContentType.EmailAddress }
         )
@@ -291,44 +347,46 @@ private fun LoginScreen(
             onValueChange = { password = it },
             label = "Password",
             isPassword = true,
-            modifier = Modifier.semantics { contentType = ContentType.Password }
+            modifier = Modifier.semantics { contentType = ContentType.Password },
+            onDone = ::submit,
         )
         AuthButton(
             text = if (isLoading) "Logging in..." else "Log in",
             enabled = !isLoading,
-            onClick = {
-                autofillManager?.commit()
-                onSubmit(email, password)
-            },
+            onClick = ::submit,
         )
-        TextLink(
-            text = "Don't have an account? Sign up",
-            onClick = onSignup,
-        )
+        TextLink(text = "Forgot the password?", onClick = onForgot)
+        TextLink(text = "Don't have an account? Create one", onClick = onSignup)
     }
 }
 
 @Composable
 private fun SignupScreen(
+    serverName: String,
     isLoading: Boolean,
     error: String?,
     onBack: () -> Unit,
-    onSubmit: (String, String, Boolean) -> Unit,
+    onSubmit: (String, String) -> Unit,
     onLogin: () -> Unit,
 ) {
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
     var passwordConfirm by rememberSaveable { mutableStateOf("") }
-    var acceptedTerms by rememberSaveable { mutableStateOf(false) }
-    var acceptedPrivacy by rememberSaveable { mutableStateOf(false) }
-    var marketing by rememberSaveable { mutableStateOf(false) }
     var localError by rememberSaveable { mutableStateOf<String?>(null) }
-
     val autofillManager = LocalAutofillManager.current
 
+    fun submit() {
+        if (isLoading) return
+        localError = if (password != passwordConfirm) "Passwords do not match" else null
+        if (localError == null) {
+            autofillManager?.commit()
+            onSubmit(email, password)
+        }
+    }
+
     AuthFormScaffold(
-        title = "Sign up",
-        subtitle = "Create a Stremio account to keep your library and addon setup available on every device.",
+        title = "Create an account",
+        subtitle = "It exists only on $serverName. The email is just the name to log in: nothing is sent to it.",
         isLoading = isLoading,
         error = localError ?: error,
         onBack = onBack,
@@ -351,42 +409,62 @@ private fun SignupScreen(
             onValueChange = { passwordConfirm = it },
             label = "Confirm password",
             isPassword = true,
-            modifier = Modifier.semantics { contentType = ContentType.NewPassword }
-        )
-        AuthCheckRow(
-            checked = acceptedTerms,
-            text = "I accept the Terms of Service",
-            onCheckedChange = { acceptedTerms = it },
-        )
-        AuthCheckRow(
-            checked = acceptedPrivacy,
-            text = "I accept the Privacy Policy",
-            onCheckedChange = { acceptedPrivacy = it },
-        )
-        AuthCheckRow(
-            checked = marketing,
-            text = "Receive product updates by email",
-            onCheckedChange = { marketing = it },
+            modifier = Modifier.semantics { contentType = ContentType.NewPassword },
+            onDone = ::submit,
         )
         AuthButton(
-            text = if (isLoading) "Creating account..." else "Sign up",
+            text = if (isLoading) "Creating account..." else "Create account",
             enabled = !isLoading,
-            onClick = {
-                localError = when {
-                    password != passwordConfirm -> "Passwords do not match"
-                    !acceptedTerms -> "You must accept the Terms of Service"
-                    !acceptedPrivacy -> "You must accept the Privacy Policy"
-                    else -> null
-                }
-                if (localError == null) {
-                    autofillManager?.commit()
-                    onSubmit(email, password, marketing)
-                }
-            },
+            onClick = ::submit,
         )
-        TextLink(
-            text = "Already have an account? Log in",
-            onClick = onLogin,
+        TextLink(text = "Already have an account? Log in", onClick = onLogin)
+    }
+}
+
+@Composable
+private fun ResetScreen(
+    code: String?,
+    file: String,
+    isLoading: Boolean,
+    error: String?,
+    onBack: () -> Unit,
+    onSubmit: (code: String, password: String) -> Unit,
+) {
+    var typedCode by rememberSaveable { mutableStateOf(code.orEmpty()) }
+    var password by rememberSaveable { mutableStateOf("") }
+    var passwordConfirm by rememberSaveable { mutableStateOf("") }
+    var localError by rememberSaveable { mutableStateOf<String?>(null) }
+
+    fun submit() {
+        if (isLoading || typedCode.isBlank()) return
+        localError = if (password != passwordConfirm) "Passwords do not match" else null
+        if (localError == null) onSubmit(typedCode, password)
+    }
+
+    AuthFormScaffold(
+        title = "New password",
+        subtitle = if (code != null) {
+            "This device has the server, so the code is already here."
+        } else {
+            "If there is an account with that email, the code is in this file of the server: $file"
+        },
+        isLoading = isLoading,
+        error = localError ?: error,
+        onBack = onBack,
+    ) {
+        AuthTextField(value = typedCode, onValueChange = { typedCode = it }, label = "Code")
+        AuthTextField(value = password, onValueChange = { password = it }, label = "New password", isPassword = true)
+        AuthTextField(
+            value = passwordConfirm,
+            onValueChange = { passwordConfirm = it },
+            label = "Confirm password",
+            isPassword = true,
+            onDone = ::submit,
+        )
+        AuthButton(
+            text = "Change the password",
+            enabled = !isLoading && typedCode.isNotBlank(),
+            onClick = ::submit,
         )
     }
 }
@@ -403,16 +481,21 @@ private fun AuthFormScaffold(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
+            .wrapContentWidth()
+            .widthIn(max = 720.dp)
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .padding(horizontal = 26.dp),
         contentPadding = PaddingValues(top = 30.dp, bottom = 30.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item {
-            TextLink(text = "Back", onClick = onBack)
-            Spacer(modifier = Modifier.height(42.dp))
-            StremioMark(modifier = Modifier.size(46.dp))
-            Spacer(modifier = Modifier.height(34.dp))
+            // The remote control has a Back key.
+            if (!LocalIsTv.current) {
+                TextLink(text = "Back", onClick = onBack)
+                Spacer(modifier = Modifier.height(42.dp))
+                StremioMark(modifier = Modifier.size(46.dp))
+                Spacer(modifier = Modifier.height(34.dp))
+            }
             Text(
                 text = title,
                 color = Color.White,
@@ -460,6 +543,8 @@ private fun AuthTextField(
     label: String,
     isPassword: Boolean = false,
     modifier: Modifier = Modifier,
+    /** For the last field: what the keyboard does when it is accepted. The others go to the next one. */
+    onDone: (() -> Unit)? = null,
 ) {
     var isShown by rememberSaveable { mutableStateOf(false) }
     OutlinedTextField(
@@ -474,11 +559,19 @@ private fun AuthTextField(
             capitalization = KeyboardCapitalization.None,
             autoCorrectEnabled = false,
             keyboardType = if (isPassword) KeyboardType.Password else KeyboardType.Email,
+            imeAction = if (onDone == null) ImeAction.Next else ImeAction.Done,
+        ),
+        keyboardActions = KeyboardActions(
+            onDone = {
+                defaultKeyboardAction(ImeAction.Done)
+                onDone?.invoke()
+            },
         ),
         // On a television the arrows would stop on it.
         trailingIcon = if (isPassword && !LocalIsTv.current) {
             {
-                IconButton(onClick = { isShown = !isShown }) {
+                // Not a stop for the "next" key of the keyboard, which goes to the next field.
+                IconButton(onClick = { isShown = !isShown }, modifier = Modifier.focusProperties { canFocus = false }) {
                     Icon(
                         imageVector = if (isShown) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
                         contentDescription = if (isShown) "Hide password" else "Show password",
@@ -503,46 +596,19 @@ private fun AuthTextField(
 }
 
 @Composable
-private fun AuthCheckRow(
-    checked: Boolean,
-    text: String,
-    onCheckedChange: (Boolean) -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onCheckedChange(!checked) },
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Checkbox(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            colors = CheckboxDefaults.colors(
-                checkedColor = AccentPurple,
-                uncheckedColor = DarkMutedText,
-                checkmarkColor = Color.White,
-            ),
-        )
-        Text(
-            text = text,
-            color = Color.White,
-            fontSize = 14.sp,
-        )
-    }
-}
-
-@Composable
 fun AuthButton(
     text: String,
     containerColor: Color = AccentPurple,
     enabled: Boolean = true,
+    /** On a television the screen opens with the focus here. */
+    isMain: Boolean = false,
     onClick: () -> Unit,
 ) {
     ThemedButton(
         text = text,
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier
+        modifier = (if (isMain) Modifier.tvInitialFocus(ready = enabled) else Modifier)
             .fillMaxWidth()
             .height(58.dp),
         containerColor = containerColor,
@@ -556,7 +622,10 @@ private fun TextLink(
 ) {
     Text(
         text = text,
-        modifier = Modifier.clickable(onClick = onClick),
+        modifier = Modifier
+            .clickable(onClick = onClick)
+            // Room for the ring that shows the focus.
+            .padding(if (LocalIsTv.current) PaddingValues(horizontal = 14.dp, vertical = 6.dp) else PaddingValues()),
         color = Color.White,
         fontSize = 15.sp,
         fontWeight = FontWeight.Bold,

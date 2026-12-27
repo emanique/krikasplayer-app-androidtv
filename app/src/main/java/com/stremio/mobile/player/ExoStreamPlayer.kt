@@ -8,6 +8,7 @@ import android.widget.FrameLayout
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
+import androidx.media3.common.Timeline
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import androidx.media3.datasource.DefaultDataSource
@@ -40,6 +41,8 @@ class ExoStreamPlayer(
     private val appContext = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val mutableRuntimeState = MutableStateFlow(PlayerRuntimeState())
+    @Volatile
+    private var audioDelayMs = 0L
 
     override val runtimeState: StateFlow<PlayerRuntimeState> = mutableRuntimeState
 
@@ -78,11 +81,12 @@ class ExoStreamPlayer(
                 } else {
                     androidx.media3.exoplayer.audio.AudioCapabilities.getCapabilities(context)
                 }
-                return androidx.media3.exoplayer.audio.DefaultAudioSink.Builder(context)
+                val sink = androidx.media3.exoplayer.audio.DefaultAudioSink.Builder(context)
                     .setAudioCapabilities(audioCapabilities)
                     .setEnableFloatOutput(enableFloatOutput)
                     .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
                     .build()
+                return DelayedAudioSink(sink) { audioDelayMs * 1000 }
             }
         }.setEnableDecoderFallback(true)
 
@@ -134,6 +138,12 @@ class ExoStreamPlayer(
         }
 
         override fun onPlayerError(error: PlaybackException) {
+            if (error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
+                // Paused for longer than the server keeps: go on from what is being broadcast.
+                exoPlayer.seekToDefaultPosition()
+                exoPlayer.prepare()
+                return
+            }
             if (error.errorCode in DECODING_ERRORS && switchToConvertedStream("decoding error")) return
             if (retryConvertedStream()) return
             publishState(error = error.message ?: "Playback failed")
@@ -194,6 +204,7 @@ class ExoStreamPlayer(
         preferredSubtitleLang: String?,
         settings: com.stremio.core.types.profile.Profile.Settings?,
         convertedUri: Uri?,
+        isLive: Boolean,
     ) {
         currentUri = uri
         currentStartPositionMs = startPositionMs
@@ -241,6 +252,11 @@ class ExoStreamPlayer(
 
     override fun setPlaybackSpeed(speed: Float) {
         exoPlayer.setPlaybackSpeed(speed)
+        publishState()
+    }
+
+    override fun setAudioDelay(delayMs: Long) {
+        audioDelayMs = delayMs
         publishState()
     }
 
@@ -460,7 +476,17 @@ class ExoStreamPlayer(
             videoWidth = videoWidth,
             videoHeight = videoHeight,
             videoFrameRate = videoFrameRate,
+            live = liveWindow(),
+            audioDelayMs = audioDelayMs,
         )
+    }
+
+    private fun liveWindow(): LiveWindow? {
+        if (!exoPlayer.isCurrentMediaItemLive || exoPlayer.currentTimeline.isEmpty) return null
+        val window = exoPlayer.currentTimeline.getWindow(exoPlayer.currentMediaItemIndex, Timeline.Window())
+        // Where a broadcast starts playing: a little before the end, so that it does not stop to load.
+        val edge = window.defaultPositionMs.takeIf { it != C.TIME_UNSET && it > 0 } ?: window.durationMs
+        return if (edge == C.TIME_UNSET) null else LiveWindow(0L, edge)
     }
 
     private fun getTrackOptions(trackType: Int): List<PlayerTrackOption> {

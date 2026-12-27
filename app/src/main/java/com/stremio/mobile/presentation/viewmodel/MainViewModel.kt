@@ -21,18 +21,22 @@ import com.stremio.mobile.data.model.*
 import com.stremio.mobile.data.repository.*
 import com.stremio.mobile.player.PlaybackState
 import com.stremio.mobile.player.ExternalSubtitle
+import com.stremio.mobile.player.openLink
 import com.stremio.mobile.player.LanguageCatalog
 import com.stremio.mobile.player.PlayerEngine
 import com.stremio.mobile.player.PlayerSubtitleStyle
 import com.stremio.mobile.player.PlayerTrackOption
+import com.stremio.mobile.player.StreamLinks
 import com.stremio.mobile.core.theme.AppFont
 import timber.log.Timber
 import com.stremio.mobile.presentation.state.*
 import com.stremio.mobile.server.CachedSource
 import com.stremio.mobile.server.ServerAddons
 import com.stremio.mobile.server.ServerSelection
+import com.stremio.mobile.server.ServerCertificates
 import com.stremio.mobile.server.ServerSelectionStore
 import com.stremio.mobile.server.ServerSettingsChange
+import com.stremio.mobile.server.ServerStreamUrls
 import com.stremio.mobile.server.ServerAdminClient
 import com.stremio.mobile.server.StreamingServerController
 import com.stremio.mobile.server.StreamingServerState
@@ -49,6 +53,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -77,8 +82,12 @@ private const val NEXT_EPISODE_SOURCE_WAIT_MS = 6_000L
 /** How long the details of a series may take to bring its episodes. */
 const val EPISODES_TIMEOUT_MS = 15_000L
 
+private const val GUIDE_REFRESH_MS = 10 * 60_000L
+private const val GUIDE_RETRY_MS = 60_000L
+
 class MainViewModel(
     private val authRepository: AuthRepository,
+    private val accountSessions: AccountSessions,
     private val accountProfilesRepository: AccountProfilesRepository,
     private val boardRepository: BoardRepository,
     private val catalogRepository: CatalogRepository,
@@ -99,6 +108,9 @@ class MainViewModel(
     private val mutableProfilePickerOpen = MutableStateFlow(false)
     val isProfilePickerOpen: StateFlow<Boolean> = mutableProfilePickerOpen
     private var authInFlight = false
+
+    /** Null until the server in use says if it has any account. */
+    private val hasAccounts = MutableStateFlow<Boolean?>(null)
     private val selectedSection = MutableStateFlow(MainSection.Home)
     private val searchQuery = MutableStateFlow("")
     private val searchResults = MutableStateFlow(CatalogShelf(title = "Search", isLoading = false))
@@ -149,7 +161,6 @@ class MainViewModel(
         MutableStateFlow(!apkInstaller.canInstall() && !authRepository.isInstallPermissionAsked())
     val askInstallPermission: StateFlow<Boolean> = _askInstallPermission
     private val isAutoUpdateEnabled = MutableStateFlow(authRepository.isAutoUpdateEnabled())
-    private val isTraktAuthenticated = MutableStateFlow(false)
     private val isSeedingEnabled = MutableStateFlow(true)
     private val minSeedsThreshold = MutableStateFlow(authRepository.getMinSeedsThreshold())
     private val minDownloadSpeedBps = MutableStateFlow(authRepository.getMinDownloadSpeedBps())
@@ -170,6 +181,7 @@ class MainViewModel(
     private val IDLE_TIMEOUT_MS = 5 * 60 * 1000L // 5 minutes
         private val PROFILES_ON_START_MS = 30_000L
         private val PROFILE_SWITCH_MS = 20_000L
+        private val SESSION_RESTORE_MS = 8_000L
         private val MAX_SHOWN_SHELVES = 6
     /** One change at a time: each one saves the whole list. */
     private val addonChanges = Mutex()
@@ -184,11 +196,9 @@ class MainViewModel(
     private val streams = MutableStateFlow(StreamsUiState())
     val streamsState: StateFlow<StreamsUiState> = streams
 
+    /** Only while the account kept for the server in use is not in the core yet. */
     private val isRestoringSession = MutableStateFlow(
-        run {
-            val authKey = authRepository.getSavedAuthKey()
-            !authKey.isNullOrBlank() && authKey != "mock_auth_key" && !authRepository.isAuthenticated()
-        }
+        !authRepository.isAuthenticated() && accountSessions.savedKey(serverSelectionStore.selection.value.selected) != null,
     )
     val sessionRestoring: StateFlow<Boolean> = isRestoringSession
 
@@ -205,6 +215,11 @@ class MainViewModel(
     private var nextVideoJob: Job? = null
     private var subtitleObserverJob: Job? = null
     private var lastPlayedOption: StreamOption? = null
+    private var channelGuideJob: Job? = null
+    private val mutableChannelGuide = MutableStateFlow(ChannelGuideState())
+
+    /** The schedule of the channel in the player. */
+    val channelGuide: StateFlow<ChannelGuideState> = mutableChannelGuide
     private var dismissedNextVideoId: String? = null
     private var lastTimeReportMs = 0L
     private var noSeedsPollJob: Job? = null
@@ -239,7 +254,7 @@ class MainViewModel(
             isServerInForeground,
             isMobileDataWarning,
             isKeepScreenOn,
-            isTraktAuthenticated,
+            hasAccounts,
             isSeedingEnabled,
             isSearchOpen,
             selectedAddonDetails,
@@ -303,7 +318,7 @@ class MainViewModel(
             isServerInForeground = values[23] as Boolean,
             isMobileDataWarning = values[24] as Boolean,
             isKeepScreenOn = values[25] as Boolean,
-            isTraktAuthenticated = values[26] as Boolean,
+            hasAccounts = values[26] as Boolean?,
             isSeedingEnabled = values[27] as Boolean,
             isSearchOpen = values[28] as Boolean,
             selectedAddonDetails = values[29] as AddonDetailsUiState?,
@@ -340,7 +355,7 @@ class MainViewModel(
         observeCoreAuth()
         observeStreamingServer()
         observeServerSelection()
-        restoreCoreSession()
+        observeAccountServer()
         pickProfileOnStart()
         checkForUpdates(manual = true)
 
@@ -358,10 +373,10 @@ class MainViewModel(
         viewModelScope.launch {
             authRepository.getAccountStateFlow().collect { accountState ->
                 account.value = account.value.updatedByCore(accountState, isLoggingIn = authInFlight)
-                isRestoringSession.value = false
                 if (accountState.isAuthenticated && accountState.authKey != null) {
+                    isRestoringSession.value = false
                     authInFlight = false
-                    authRepository.saveAuthKeyAndEmail(accountState.authKey, accountState.email ?: "")
+                    accountSessions.save()
                     refreshLibrary()
                     val email = accountState.email
                     if (!email.isNullOrBlank()) {
@@ -377,18 +392,11 @@ class MainViewModel(
             }
         }
         viewModelScope.launch {
-            authRepository.getTraktAuthFlow().collect { traktAuth ->
-                if (traktAuth && !isTraktAuthenticated.value) {
-                    com.posthog.PostHog.capture(event = "Trakt Authenticated")
-                }
-                isTraktAuthenticated.value = traktAuth
-            }
-        }
-        viewModelScope.launch {
             core.events.collect { runtimeEvent ->
                 val inner = runtimeEvent.event
                 if (inner is RuntimeEvent.Event.CoreEvent && inner.value.type is Event.Type.Error && authInFlight) {
                     authInFlight = false
+                    isRestoringSession.value = false
                     val message = (inner.value.type as Event.Type.Error).value.error
                     account.value = account.value.copy(isLoading = false, error = message)
                 }
@@ -415,7 +423,55 @@ class MainViewModel(
 
     private fun onServerSelected() {
         serverSettings.value = null
+        hasAccounts.value = null
+        authInFlight = false
+        closeProfilePicker()
+        mutableAccountProfiles.value = AccountProfilesUiState()
+        val selected = serverSelection.value.selected
+        isRestoringSession.value = accountSessions.savedKey(selected) != null
+        viewModelScope.launch {
+            // The films and the account on the screen are of the server that is left.
+            runCatching { accountSessions.leave(selected) }.onFailure { Timber.w(it, "Could not leave the server") }
+            startServer()
+        }
+    }
+
+    /** The person accepts that the server in use has another certificate. */
+    fun acceptServerCertificate() {
+        val selected = serverSelection.value.selected
+        ServerCertificates.forget(selected)
         startServer()
+    }
+
+    /** Each server has its own accounts: this follows the one in use. */
+    private fun observeAccountServer() {
+        viewModelScope.launch {
+            serverController.state.collectLatest { state ->
+                if (state !is StreamingServerState.Ready) {
+                    if (state is StreamingServerState.Failed) isRestoringSession.value = false
+                    return@collectLatest
+                }
+                val key = runCatching { accountSessions.enter(state.baseUrl) }.getOrElse {
+                    Timber.w(it, "Could not enter the server")
+                    isRestoringSession.value = false
+                    return@collectLatest
+                }
+                if (key == null) {
+                    isRestoringSession.value = false
+                    if (authRepository.isAuthenticated()) refreshLibrary()
+                } else {
+                    authInFlight = true
+                    authRepository.loginWithToken(key)
+                }
+                val answer = runCatching { withContext(Dispatchers.IO) { AccountApi.hasAccounts(state.baseUrl) } }
+                hasAccounts.value = answer.getOrNull()
+                answer.exceptionOrNull()?.let { if (!authRepository.isAuthenticated()) setAccountError(it.message ?: "The server did not answer") }
+                if (key != null) {
+                    delay(SESSION_RESTORE_MS)
+                    isRestoringSession.value = false
+                }
+            }
+        }
     }
 
     /** The core keeps a copy of the server options and would send the old values back. */
@@ -434,7 +490,7 @@ class MainViewModel(
 
     /** As in the Windows app, an account with several profiles starts on "Who's watching?". */
     private fun pickProfileOnStart() {
-        if (authRepository.getSavedAuthKey().isNullOrBlank()) return
+        if (accountSessions.savedKey(serverSelection.value.selected) == null) return
         viewModelScope.launch {
             val loaded = withTimeoutOrNull(PROFILES_ON_START_MS) {
                 accountProfiles.first { it.profiles.isNotEmpty() || it.error != null }
@@ -464,10 +520,10 @@ class MainViewModel(
                 val key = accountProfilesRepository.authenticate(profile, pin)
                 closePlayer()
                 authRepository.loginWithToken(key)
-                // Not by the key: Stremio answers the login with a new one.
+                // Not by the key: the server may answer the login with a new one.
                 withTimeoutOrNull(PROFILE_SWITCH_MS) {
                     while (authRepository.currentUserId() != profile.id) delay(200)
-                } ?: throw IOException("Stremio did not answer")
+                } ?: throw IOException("The server did not answer")
             }.onSuccess {
                 mutableAccountProfiles.value = mutableAccountProfiles.value.let { state ->
                     state.copy(profiles = state.profiles.map { it.copy(isCurrent = it.id == profile.id) })
@@ -1023,47 +1079,6 @@ class MainViewModel(
         isAutoSwitchOnDeadStream.value = enabled
     }
 
-    fun isTraktAuthenticated(): Boolean = authRepository.isTraktAuthenticated()
-
-    fun authenticateTrakt(context: Context) {
-        authRepository.authenticateTrakt(context)
-    }
-
-    fun logoutTrakt() {
-        viewModelScope.launch {
-            authRepository.logoutTrakt()
-        }
-        com.posthog.PostHog.capture(event = "Trakt Logged Out")
-    }
-
-    fun installTraktAddon() {
-        viewModelScope.launch {
-            authRepository.installTraktAddon()
-        }
-        com.posthog.PostHog.capture(event = "Trakt Addon Installed")
-    }
-
-    private fun restoreCoreSession() {
-        if (authRepository.isAuthenticated()) {
-            isRestoringSession.value = false
-            return
-        }
-        val authKey = authRepository.getSavedAuthKey()
-        if (!authKey.isNullOrBlank() && authKey != "mock_auth_key") {
-            isRestoringSession.value = true
-            viewModelScope.launch {
-                val result = withTimeoutOrNull(5000) {
-                    runCatching { authRepository.loginWithToken(authKey) }
-                }
-                if (result == null || result.isFailure) {
-                    isRestoringSession.value = false
-                }
-            }
-        } else {
-            isRestoringSession.value = false
-        }
-    }
-
     private fun observeBoard() {
         viewModelScope.launch {
             combine(boardRepository.getBoardFlow(), serverSelection) { board, server ->
@@ -1554,6 +1569,13 @@ class MainViewModel(
     }
 
     fun playStream(option: StreamOption) {
+        val page = option.page
+        if (page != null) {
+            if (!appContext.openLink(page)) {
+                Toast.makeText(appContext, "No app on this device opens this source.", Toast.LENGTH_LONG).show()
+            }
+            return
+        }
         if (isMobileDataWarning.value && isUsingMobileData()) {
             pendingMobileDataStream.value = option
         } else {
@@ -1639,6 +1661,7 @@ class MainViewModel(
             )
             rememberLocalStreamSelection(option)
             lastPlayedOption = option
+            watchChannelGuide(option)
             nextVideo.value = null
             showNextVideoPopup.value = false
             dismissedNextVideoId = null
@@ -1677,6 +1700,8 @@ class MainViewModel(
         nextVideoJob = null
         playerEpisodesJob?.cancel()
         playerEpisodesJob = null
+        channelGuideJob?.cancel()
+        channelGuideJob = null
         subtitleObserverJob?.cancel()
         subtitleObserverJob = null
         noSeedsPollJob?.cancel()
@@ -1699,6 +1724,43 @@ class MainViewModel(
         viewModelScope.launch {
             stopServerIfIdle()
         }
+    }
+
+    /** Loads the schedule of a channel, and again from time to time while it is being watched. */
+    private fun watchChannelGuide(option: StreamOption) {
+        channelGuideJob?.cancel()
+        mutableChannelGuide.value = ChannelGuideState(isChannel = option.isChannel, isLoading = option.isChannel)
+        if (!option.isChannel) return
+        val request = option.core.metaRequest ?: option.core.streamRequest
+        channelGuideJob = viewModelScope.launch {
+            while (true) {
+                val loaded = try {
+                    ChannelGuideSource.load(request)
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (error: Exception) {
+                    Timber.w(error, "Could not load the schedule of the channel")
+                    null
+                }
+                val current = mutableChannelGuide.value
+                mutableChannelGuide.value = current.copy(guide = loaded ?: current.guide, isLoading = false)
+                delay(if (loaded != null) GUIDE_REFRESH_MS else GUIDE_RETRY_MS)
+            }
+        }
+    }
+
+    /** What the person can do with the stream in the player outside of it. */
+    fun getStreamLinks(): StreamLinks? {
+        val option = lastPlayedOption ?: return null
+        val url = playbackState.value.activeUri ?: return null
+        val title = playbackState.value.title ?: option.name
+        val torrent = option.core.stream.source as? com.stremio.core.types.resource.Stream.Source.Tramvai
+        return StreamLinks(
+            url = ServerStreamUrls.forOtherApps(url),
+            magnet = torrent?.let { StreamLinks.magnet(it.value.infoHash, title, it.value.announce) },
+            fileName = StreamLinks.fileName(title, option.core.stream.behaviorHints.filename ?: url, "mp4"),
+            isLive = option.isChannel,
+        )
     }
 
     /** Polls live torrent health for a torrent stream and surfaces a fallback when it's dead/too slow. */
@@ -1743,7 +1805,7 @@ class MainViewModel(
     /** Switches to the best remaining candidate stream, ranked by seeds then closeness to the preferred quality. Returns false if there was nothing else to try. */
     fun playNextBestStream(): Boolean {
         val current = lastPlayedOption
-        val candidates = streams.value.streams.filter { it.key != current?.key }
+        val candidates = streams.value.streams.filter { it.key != current?.key && it.page == null }
         val best = candidates.sortedWith(
             compareByDescending<StreamOption> { parseSeedCount(it.seeds) }
                 .thenByDescending { qualityScore(it.quality, preferredQuality.value) }
@@ -2391,10 +2453,7 @@ class MainViewModel(
         return isUrl
     }
 
-    private var facebookLoginJob: kotlinx.coroutines.Job? = null
-
     fun login(email: String, password: String) {
-        facebookLoginJob?.cancel()
         authInFlight = true
         account.value = account.value.copy(isLoading = true, error = null)
         viewModelScope.launch {
@@ -2405,37 +2464,41 @@ class MainViewModel(
         }
     }
 
-    /** [state] identifies the login page already opened in the browser. */
-    fun loginWithFacebook(state: String) {
-        facebookLoginJob?.cancel()
-        account.value = account.value.copy(isLoading = true, error = null)
-        facebookLoginJob = viewModelScope.launch {
-            val credentials = com.stremio.mobile.auth.FacebookBrowserLogin.awaitCredentials(state)
-            if (credentials == null) {
-                setAccountError("Facebook login was not completed.")
-                return@launch
+    /**
+     * Asks the server for a code to choose a new password. [onAsked] gets the code itself when the
+     * server is the one of this device, and otherwise the file of the server where it was written.
+     */
+    fun askPasswordReset(email: String, onAsked: (code: String?, file: String) -> Unit) = accountRequest {
+        val server = ServerSelectionStore.current
+        val file = withContext(Dispatchers.IO) { AccountApi.askReset(email, server) }
+        val code = if (serverSelection.value.isLocal) {
+            withContext(Dispatchers.IO) {
+                runCatching { File(file).readText().substringAfterLast(' ').trim() }.getOrNull()
             }
-            authInFlight = true
-            runCatching { authRepository.loginWithFacebook(credentials.email, credentials.loginToken) }.onFailure {
-                authInFlight = false
-                account.value = account.value.copy(isLoading = false, error = it.message ?: "Facebook login failed")
-            }
+        } else {
+            null
         }
+        onAsked(code, file)
     }
 
-    /** [authKey] comes from a login confirmed on another device. */
-    fun loginWithAuthKey(authKey: String) {
-        authInFlight = true
+    fun resetPassword(email: String, code: String, newPassword: String, onDone: () -> Unit) = accountRequest {
+        val server = ServerSelectionStore.current
+        withContext(Dispatchers.IO) { AccountApi.reset(email, code, newPassword, server) }
+        onDone()
+        login(email, newPassword)
+    }
+
+    private fun accountRequest(block: suspend () -> Unit) {
         account.value = account.value.copy(isLoading = true, error = null)
         viewModelScope.launch {
-            runCatching { authRepository.loginWithToken(authKey) }.onFailure {
-                authInFlight = false
-                account.value = account.value.copy(isLoading = false, error = it.message ?: "Login failed")
-            }
+            runCatching {
+                block()
+                if (!authInFlight) account.value = account.value.copy(isLoading = false)
+            }.onFailure { setAccountError(it.message ?: "The server did not answer") }
         }
     }
 
-    fun signup(email: String, password: String, marketingConsent: Boolean) {
+    fun signup(email: String, password: String, marketingConsent: Boolean = false) {
         authInFlight = true
         account.value = account.value.copy(isLoading = true, error = null)
         viewModelScope.launch {
@@ -2448,7 +2511,7 @@ class MainViewModel(
 
     fun logout() {
         viewModelScope.launch { runCatching { authRepository.logout() } }
-        authRepository.clearSavedSession()
+        accountSessions.forget()
         accountProfilesRepository.forgetMasterKey()
         mutableAccountProfiles.value = AccountProfilesUiState()
         closeProfilePicker()

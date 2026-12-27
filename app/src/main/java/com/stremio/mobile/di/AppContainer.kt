@@ -1,6 +1,7 @@
 package com.stremio.mobile.di
 
 import com.stremio.mobile.data.repository.AccountProfilesRepository
+import com.stremio.mobile.data.repository.AccountSessions
 import android.content.Context
 import timber.log.Timber
 import com.stremio.mobile.core.StremioCore
@@ -20,10 +21,15 @@ import com.stremio.mobile.update.ApkInstaller
 import com.stremio.mobile.update.UpdateRepository
 
 class AppContainer(context: Context) {
+    val serverSelection = ServerSelectionStore(context.applicationContext)
     val playbackManager = PlaybackManager(context.applicationContext)
-    val core: StremioCore = StremioCore(context.applicationContext).apply {
+    val core: StremioCore = StremioCore(context.applicationContext)
+    val accountSessions = AccountSessions(context.applicationContext, core)
+
+    init {
         try {
-            initialize()
+            accountSessions.begin(serverSelection.selection.value.selected)
+            core.initialize()
         } catch (e: Throwable) {
             Timber.e(e, "Failed to initialize stremio-core")
         }
@@ -37,8 +43,6 @@ class AppContainer(context: Context) {
     val playbackRepository = PlaybackRepository(core, playbackManager)
     val updateRepository = UpdateRepository(context.applicationContext)
     val apkInstaller = ApkInstaller(context.applicationContext)
-
-    val serverSelection = ServerSelectionStore(context.applicationContext)
 
     private val localServerController: StreamingServerController = try {
         JniStreamingServerController(context, useForegroundService = { authRepository.isServerInForeground() })

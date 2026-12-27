@@ -6,7 +6,7 @@ sealed interface StreamingServerState {
     data object Stopped : StreamingServerState
     data object Starting : StreamingServerState
     data class Ready(val baseUrl: String) : StreamingServerState
-    data class Failed(val message: String) : StreamingServerState
+    data class Failed(val message: String, val isCertificateChanged: Boolean = false) : StreamingServerState
 }
 
 interface StreamingServerController {

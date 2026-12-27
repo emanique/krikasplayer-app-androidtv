@@ -87,6 +87,10 @@ data class PlayerRuntimeState(
     val videoWidth: Int = 0,
     val videoHeight: Int = 0,
     val videoFrameRate: Float = 0f,
+    /** Null when it is not a live broadcast, or when what can be watched of it is not known yet. */
+    val live: LiveWindow? = null,
+    /** How much later than the picture the sound is heard. */
+    val audioDelayMs: Long = 0L,
 )
 
 interface Player {
@@ -102,12 +106,14 @@ interface Player {
         settings: com.stremio.core.types.profile.Profile.Settings? = null,
         /** The same film converted by the server, for when this device cannot decode [uri]. */
         convertedUri: Uri? = null,
+        isLive: Boolean = false,
     )
     fun retry()
     fun play()
     fun pause()
     fun seekTo(positionMs: Long)
     fun setPlaybackSpeed(speed: Float)
+    fun setAudioDelay(delayMs: Long)
     fun setResizeMode(mode: PlayerResizeMode)
     fun selectAudioTrack(id: String)
     fun selectSubtitleTrack(id: String)

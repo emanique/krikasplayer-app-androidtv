@@ -3,6 +3,10 @@ package com.stremio.mobile
 import android.app.Application
 import android.content.Context
 import com.stremio.mobile.di.AppContainer
+import com.stremio.mobile.server.ServerCertificates
+import java.security.KeyStore
+import javax.net.ssl.TrustManagerFactory
+import javax.net.ssl.X509TrustManager
 import coil3.SingletonImageLoader
 import coil3.ImageLoader
 import coil3.disk.DiskCache
@@ -31,6 +35,7 @@ class MainApplication : Application(), SingletonImageLoader.Factory {
             Timber.e(e, "Failed to set TMPDIR environment variable")
         }
         com.stremio.mobile.core.theme.AppThemes.load(this)
+        ServerCertificates.install(this)
         container = AppContainer(this)
         val analyticsEnabled = container.authRepository.isAnalyticsEnabled()
 
@@ -69,6 +74,7 @@ class MainApplication : Application(), SingletonImageLoader.Factory {
                     OkHttpNetworkFetcherFactory(
                         callFactory = {
                             OkHttpClient.Builder()
+                                .sslSocketFactory(ServerCertificates.socketFactory, systemTrustManager())
                                 .dns(object : Dns {
                                     override fun lookup(hostname: String): List<InetAddress> {
                                         return Dns.SYSTEM.lookup(hostname).sortedBy { it is java.net.Inet6Address }
@@ -81,4 +87,10 @@ class MainApplication : Application(), SingletonImageLoader.Factory {
             }
             .build()
     }
+
+    /** OkHttp asks for it, but who decides is the factory of [ServerCertificates]. */
+    private fun systemTrustManager(): X509TrustManager =
+        TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm())
+            .apply { init(null as KeyStore?) }
+            .trustManagers.filterIsInstance<X509TrustManager>().first()
 }

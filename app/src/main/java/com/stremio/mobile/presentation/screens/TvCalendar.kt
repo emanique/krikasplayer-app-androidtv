@@ -1,6 +1,6 @@
 package com.stremio.mobile.presentation.screens
 
-import androidx.activity.compose.BackHandler
+import com.stremio.mobile.presentation.components.LayerBackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -86,7 +86,7 @@ private val DayShape = RoundedCornerShape(11.dp)
 
 private fun YearMonth.label(): String = month.getDisplayName(TextStyle.FULL_STANDALONE, Locale.ENGLISH)
 
-/** New episodes of the series in the library, month by month, as in the Stremio app for Android TV. */
+/** New episodes of the series in the library, month by month. */
 @Composable
 internal fun TvCalendarScreen(contentFocus: FocusRequester, onOpen: (CatalogItem) -> Unit) {
     val context = LocalContext.current
@@ -101,7 +101,7 @@ internal fun TvCalendarScreen(contentFocus: FocusRequester, onOpen: (CatalogItem
     LaunchedEffect(Unit) { requestTvFocus(dayFocus) }
     val byDay = remember(episodes) { episodes.groupBy { it.date } }
 
-    BackHandler(enabled = isInDays) { previousFocus.tryFocus() }
+    LayerBackHandler(enabled = isInDays) { previousFocus.tryFocus() }
     Column(
         modifier = Modifier
             .fillMaxSize()

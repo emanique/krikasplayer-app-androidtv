@@ -24,6 +24,9 @@ out/
 # Generated JNI libraries (built dynamically by cargo/gradle tasks)
 **/jniLibs/
 
+# The bridge to the core is committed: it only changes with core/ (./gradlew compileNativeLibs).
+!core/stremio-core-kotlin/src/androidMain/jniLibs/
+
 # The app intentionally excludes libc++ from vendored MPV and packages one
 # shared C++ runtime per ABI from the main app module.
 !app/src/main/jniLibs/

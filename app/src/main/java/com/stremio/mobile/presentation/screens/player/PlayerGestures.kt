@@ -107,7 +107,7 @@ fun rememberPlayerGestureState(): PlayerGestureState = remember { PlayerGestureS
  *
  * @param position current playback position provider (ms), read lazily so the modifier never holds
  *   stale [PlayerScreen] state.
- * @param duration current media duration provider (ms).
+ * @param seekRange the positions that can be sought now (ms).
  * @param onGestureStart invoked once when a drag is recognized — hide controls and cancel any
  *   pending single-tap toggle.
  * @param onSingleTap invoked on a clean single tap — schedule the debounced show/hide toggle.
@@ -120,7 +120,7 @@ fun Modifier.playerGestures(
     activity: Activity?,
     context: Context,
     position: () -> Long,
-    duration: () -> Long,
+    seekRange: () -> LongRange,
     onGestureStart: () -> Unit,
     onSingleTap: () -> Unit,
     onDoubleTapSeek: (forward: Boolean) -> Unit,
@@ -219,7 +219,7 @@ fun Modifier.playerGestures(
                         }
                         "seek" -> {
                             val deltaMs = ((currentPosition.x - startPosition.x) / screenWidth) * SEEK_GESTURE_RANGE_MS
-                            state.seekPreviewMs = (seekStartPositionMs + deltaMs.toLong()).coerceIn(0L, duration())
+                            state.seekPreviewMs = (seekStartPositionMs + deltaMs.toLong()).coerceIn(seekRange())
                         }
                     }
                 }

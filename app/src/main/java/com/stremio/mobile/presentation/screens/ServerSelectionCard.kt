@@ -64,7 +64,7 @@ fun ServerSelectionCard(
         ) {
             Text("Streaming server", color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             Text(
-                "Server used for playback and the MyPlaylist add-on.",
+                "Where your account, your library and the films are.",
                 color = MutedText,
                 fontSize = 12.sp,
             )

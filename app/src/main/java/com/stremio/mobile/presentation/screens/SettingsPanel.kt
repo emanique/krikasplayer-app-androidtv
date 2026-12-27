@@ -120,7 +120,7 @@ fun SettingsPanel(
                     }
                     Column {
                         Text(
-                            text = profile?.name ?: email ?: "Stremio Account",
+                            text = profile?.name ?: email ?: "Account",
                             color = TextPrimary,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
@@ -164,7 +164,7 @@ fun SettingsPanel(
             SettingsMenuRow(
                 icon = Icons.Outlined.AccountCircle,
                 title = "General Settings",
-                description = "Trakt integration, support, and account links",
+                description = "Privacy, licences and credits",
                 onClick = { onNavigateTo(SettingsSubScreen.General) },
                 modifier = Modifier.tvInitialFocus(ready = focusedRow == SettingsSubScreen.General),
             )

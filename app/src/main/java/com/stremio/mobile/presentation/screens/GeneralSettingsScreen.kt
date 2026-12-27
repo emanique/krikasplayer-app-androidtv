@@ -1,5 +1,6 @@
 package com.stremio.mobile.presentation.screens
 
+import com.stremio.mobile.BuildConfig
 import com.stremio.mobile.core.theme.TextPrimary
 import android.content.Context
 import android.content.Intent
@@ -44,10 +45,6 @@ import com.stremio.mobile.presentation.components.rememberGlobalHapticFeedback
 @Composable
 fun GeneralSettingsScreen(
     isAuthenticated: Boolean,
-    isTraktAuthenticated: Boolean,
-    onAuthenticateTrakt: (Context) -> Unit,
-    onLogoutTrakt: () -> Unit,
-    onInstallTraktAddon: () -> Unit,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -56,76 +53,6 @@ fun GeneralSettingsScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         SettingsHeader(title = "General Settings", onBack = onBack)
-
-        Text(
-            text = "INTEGRATIONS",
-            color = MutedText,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(start = 4.dp, top = 8.dp)
-        )
-
-        // Trakt.tv Integration Row
-        ThemedCard(
-            modifier = Modifier.fillMaxWidth(),
-            cornerRadius = 16.dp
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Text(
-                        text = "Trakt Integration",
-                        color = TextPrimary,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(modifier = Modifier.weight(1f))
-                    Text(
-                        text = if (isTraktAuthenticated) "Authenticated" else "Not Authenticated",
-                        color = if (isTraktAuthenticated) Color(0xFF4CAF50) else MutedText,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-                Text(
-                    text = "Sync what you watch on Stremio directly to your Trakt profile history and watchlist.",
-                    color = MutedText,
-                    fontSize = 12.sp,
-                    lineHeight = 16.sp
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (isTraktAuthenticated) {
-                        ThemedButton(
-                            text = "Log Out Trakt",
-                            onClick = onLogoutTrakt,
-                            containerColor = Color(0xFFD32F2F),
-                            modifier = Modifier.weight(1f)
-                        )
-                        ThemedButton(
-                            text = "Install Addon",
-                            onClick = onInstallTraktAddon,
-                            containerColor = AccentPurple,
-                            modifier = Modifier.weight(1f)
-                        )
-                    } else {
-                        ThemedButton(
-                            text = "Authenticate Trakt",
-                            onClick = { onAuthenticateTrakt(context) },
-                            enabled = isAuthenticated,
-                            containerColor = AccentPurple,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                }
-            }
-        }
 
         Text(
             text = "LINKS",
@@ -140,9 +67,7 @@ fun GeneralSettingsScreen(
         Column(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            SettingsLinkRow(title = "Help / Support Center", url = "https://stremio.zendesk.com/hc/en-us")
-            SettingsLinkRow(title = "Terms of Service", url = "https://www.stremio.com/tos")
-            SettingsLinkRow(title = "Stremio Privacy Policy", url = "https://www.stremio.com/privacy")
+            SettingsLinkRow(title = "Licences and credits", url = "https://github.com/${BuildConfig.RELEASES_REPO}/blob/main/THIRD-PARTY.md")
             SettingsClickRow(title = "App Privacy Policy", onClick = { showAppPrivacyDialog = true })
         }
 
@@ -213,7 +138,7 @@ fun PrivacyPolicyDialog(onDismiss: () -> Unit) {
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "This open-source Stremio client values your privacy. Please read our practices below:",
+                        text = "Your account, your library and your history stay on the server you chose. Please read our practices below:",
                         color = TextPrimary,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium
@@ -224,8 +149,8 @@ fun PrivacyPolicyDialog(onDismiss: () -> Unit) {
                         description = "This app sends no usage statistics and no crash reports."
                     )
                     PrivacyBulletPoint(
-                        title = "2. Upstream Stremio Telemetry",
-                        description = "IMPORTANT: The backend Stremio core, default add-ons, and stream providers run independently of this application and may collect separate telemetry according to Stremio's general privacy policy."
+                        title = "2. Add-ons",
+                        description = "The add-ons and the sources you install are services of other people. They get the title you open and your network address, as any site does."
                     )
                 }
         },

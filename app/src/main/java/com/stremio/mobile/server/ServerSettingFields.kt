@@ -315,7 +315,7 @@ val SERVER_SETTINGS = listOf(
         ServerSettingField(
             "remoteHttps",
             "Endpoint HTTPS (IP)",
-            "IP usado no certificado *.stremio.rocks (o acesso https:12470 das TVs). Mudar só se o IP do servidor mudar.",
+            "IP usado no certificado do servidor (o acesso https:12470). Mudar só se o IP do servidor mudar.",
             SettingKind.TEXT,
         ),
         ServerSettingField(

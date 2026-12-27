@@ -71,7 +71,7 @@ fun AccountProfilesScreen(state: AccountProfilesUiState, actions: AccountProfile
     ) {
         SettingsHeader(title = "Profiles", onBack = onBack)
         Text(
-            "The profiles of your Stremio account, the same as in the web player and on the computer. They share the add-ons; each one has its own library and progress.",
+            "The profiles of your account, the same on every screen that uses this server. They share the add-ons; each one has its own library and progress.",
             color = MutedText,
             fontSize = 12.sp,
         )
@@ -171,7 +171,7 @@ fun AccountProfilesScreen(state: AccountProfilesUiState, actions: AccountProfile
             onDismiss = { deleting = null },
         ) {
             Text(
-                "The profile, its library and its progress are deleted from the Stremio account, on every device. The films in the server's cache are kept.",
+                "The profile, its library and its progress are deleted from the account, on every device. The films in the server's cache are kept.",
                 color = MutedText,
                 fontSize = 14.sp,
             )

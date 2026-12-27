@@ -1,6 +1,6 @@
 package com.stremio.mobile.presentation.screens
 
-import androidx.activity.compose.BackHandler
+import com.stremio.mobile.presentation.components.LayerBackHandler
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -62,7 +62,7 @@ fun ProfilePickerScreen(
     onClose: () -> Unit,
 ) {
     var pinFor by remember { mutableStateOf<AccountProfile?>(null) }
-    BackHandler(onBack = onClose)
+    LayerBackHandler(onBack = onClose)
 
     Box(
         modifier = Modifier

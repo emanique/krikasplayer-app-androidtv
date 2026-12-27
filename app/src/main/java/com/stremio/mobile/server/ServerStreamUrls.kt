@@ -21,6 +21,12 @@ object ServerStreamUrls {
         return "$base/subtitles.srt?from=${encode(url)}"
     }
 
+    /** Other apps do not know the certificate of the server at [base], which also answers without it. */
+    fun forOtherApps(url: String, base: String = ServerSelectionStore.current): String {
+        if (!base.startsWith("https://") || !url.startsWith("$base/")) return url
+        return ServerCertificates.plainAddress(base) + url.removePrefix(base)
+    }
+
     private fun isLocal(base: String) = base == ServerSelectionStore.LOCAL_URL
 
     private fun encode(value: String) = URLEncoder.encode(value, "UTF-8")

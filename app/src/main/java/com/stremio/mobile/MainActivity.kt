@@ -15,7 +15,6 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import com.stremio.mobile.auth.FacebookLoginBridge
 import com.stremio.mobile.presentation.screens.StremioMobileApp
 import com.stremio.mobile.presentation.viewmodel.MainViewModel
 
@@ -31,6 +30,7 @@ class MainActivity : ComponentActivity() {
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
                 return MainViewModel(
                     authRepository = app.container.authRepository,
+                    accountSessions = app.container.accountSessions,
                     accountProfilesRepository = app.container.accountProfilesRepository,
                     boardRepository = app.container.boardRepository,
                     catalogRepository = app.container.catalogRepository,
@@ -78,14 +78,6 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         viewModel.acceptIntent(intent)
-    }
-
-    @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        if (FacebookLoginBridge.callbackManager.onActivityResult(requestCode, resultCode, data)) {
-            return
-        }
-        super.onActivityResult(requestCode, resultCode, data)
     }
 
     override fun onStart() {

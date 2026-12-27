@@ -48,7 +48,8 @@ data class MainUiState(
     val isDiscoverSeeAll: Boolean = false,
     val profileSettings: com.stremio.core.types.profile.Profile.Settings? = null,
     val serverSettings: com.stremio.core.models.StreamingServer.Settings? = null,
-    val isTraktAuthenticated: Boolean = false,
+    /** False on a server where nobody made an account yet, null while it is not known. */
+    val hasAccounts: Boolean? = null,
     val isAutoStartOnBoot: Boolean = false,
     val isServerInForeground: Boolean = true,
     val isMobileDataWarning: Boolean = true,

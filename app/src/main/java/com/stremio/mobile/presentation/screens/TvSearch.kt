@@ -1,6 +1,6 @@
 package com.stremio.mobile.presentation.screens
 
-import androidx.activity.compose.BackHandler
+import com.stremio.mobile.presentation.components.LayerBackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -74,7 +74,7 @@ internal fun TvSearchScreen(
             isSubmitted = false
         }
     }
-    BackHandler(enabled = isInResults) { runCatching { field.requestFocus() } }
+    LayerBackHandler(enabled = isInResults) { runCatching { field.requestFocus() } }
 
     Box(modifier = Modifier.fillMaxSize().background(StremioBackgroundBrush)) {
         if (hasResults) {

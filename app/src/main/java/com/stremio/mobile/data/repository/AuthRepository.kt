@@ -3,7 +3,6 @@ package com.stremio.mobile.data.repository
 import com.stremio.mobile.core.isTelevision
 import com.stremio.mobile.data.model.GlobalUiStyle
 import android.content.Context
-import android.content.Intent
 import android.net.Uri
 import com.stremio.mobile.core.StremioCore
 import com.stremio.mobile.data.model.LIQUID_GLASS_RECOMMENDED_GLOBAL_ALPHA
@@ -44,22 +43,6 @@ class AuthRepository(
     }
 
     fun getProfileSettingsFlow() = core.ctx().map { it.profile.settings }
-
-    fun getTraktAuthFlow() = core.ctx().map { ctx ->
-        val auth = ctx.profile.auth
-        if (auth != null) {
-            val trakt = auth.user.trakt
-            if (trakt != null) {
-                val expiresAtSeconds = trakt.expiresIn.seconds
-                val createdAtSeconds = trakt.createdAt.seconds
-                (System.currentTimeMillis() / 1000) < (createdAtSeconds + expiresAtSeconds)
-            } else {
-                false
-            }
-        } else {
-            false
-        }
-    }
 
     fun accountFromCore(): AccountUiState {
         val auth = runCatching { core.getCtx().profile.auth }.getOrNull()
@@ -278,48 +261,8 @@ class AuthRepository(
         preferences.edit().putBoolean("auto_switch_on_dead_stream", enabled).apply()
     }
 
-    fun isTraktAuthenticated(): Boolean {
-        val user = runCatching { core.getCtx().profile.auth?.user }.getOrNull() ?: return false
-        val trakt = user.trakt ?: return false
-        val expiresAtSeconds = trakt.expiresIn.seconds
-        val createdAtSeconds = trakt.createdAt.seconds
-        return (System.currentTimeMillis() / 1000) < (createdAtSeconds + expiresAtSeconds)
-    }
-
-    fun authenticateTrakt(context: Context) {
-        val user = runCatching { core.getCtx().profile.auth?.user }.getOrNull() ?: return
-        val url = "https://www.strem.io/trakt/auth/${user.id}"
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-        context.startActivity(intent)
-    }
-
-    suspend fun logoutTrakt() {
-        core.logoutTrakt()
-    }
-
-    suspend fun installTraktAddon() {
-        core.installTraktAddon()
-    }
-
-    fun getSavedAuthKey(): String? = preferences.getString("authKey", null)
-
-    fun saveAuthKeyAndEmail(authKey: String, email: String) {
-        preferences.edit()
-            .putString("authKey", authKey)
-            .putString("email", email)
-            .apply()
-    }
-
-    fun clearSavedSession() {
-        preferences.edit().clear().apply()
-    }
-
     suspend fun loginWithToken(authKey: String) {
         core.loginWithToken(authKey)
-    }
-
-    suspend fun loginWithFacebook(email: String, loginToken: String) {
-        core.login(email, loginToken, facebook = true)
     }
 
     suspend fun login(email: String, password: String) {

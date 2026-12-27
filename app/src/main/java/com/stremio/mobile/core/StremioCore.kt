@@ -30,6 +30,7 @@ import com.stremio.core.types.addon.ResourcePath
 import com.stremio.core.types.addon.ResourceRequest
 import com.stremio.core.types.api.AuthRequest
 import com.stremio.core.types.profile.GDPRConsent
+import org.json.JSONObject
 import com.stremio.core.types.resource.Stream
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -103,14 +104,19 @@ class StremioCore(context: Context) {
         authenticate(AuthRequest(AuthRequest.Type.LoginWithToken(AuthRequest.LoginWithToken(token))))
     }
 
-    fun login(email: String, password: String, facebook: Boolean = false) {
+    /** Where the accounts are ([api], null for nowhere) and the authority of each server with one. */
+    fun setServers(api: String?, authorities: Map<String, String>) {
+        Core.setServers(JSONObject().put("api", api).put("authorities", JSONObject(authorities)).toString())
+    }
+
+    fun login(email: String, password: String) {
         authenticate(
-            AuthRequest(AuthRequest.Type.Login(AuthRequest.Login(email = email, password = password, facebook = facebook))),
+            AuthRequest(AuthRequest.Type.Login(AuthRequest.Login(email = email, password = password, facebook = false))),
         )
     }
 
     fun register(email: String, password: String, marketing: Boolean) {
-        val consent = GDPRConsent(tos = true, privacy = true, marketing = marketing, from = "stremio-mobile")
+        val consent = GDPRConsent(tos = true, privacy = true, marketing = marketing, from = "krikasplayer-mobile")
         authenticate(
             AuthRequest(AuthRequest.Type.Register(AuthRequest.Register(email = email, password = password, gdprConsent = consent))),
         )
@@ -118,14 +124,6 @@ class StremioCore(context: Context) {
 
     fun logout() {
         dispatch(Action(Action.Type.Ctx(ActionCtx(ActionCtx.Args.Logout(pbandk.wkt.Empty())))), Field.CTX)
-    }
-
-    fun logoutTrakt() {
-        dispatch(Action(Action.Type.Ctx(ActionCtx(ActionCtx.Args.LogoutTrakt(pbandk.wkt.Empty())))), Field.CTX)
-    }
-
-    fun installTraktAddon() {
-        dispatch(Action(Action.Type.Ctx(ActionCtx(ActionCtx.Args.InstallTraktAddon(pbandk.wkt.Empty())))), Field.CTX)
     }
 
     fun getCtx(): Ctx = Core.getState(Field.CTX)
@@ -631,6 +629,8 @@ class StremioCore(context: Context) {
             }
         }
         Core.addEventListener(cb)
+        // What changed between the request and this moment: a server at home answers that fast.
+        trySend(Unit)
         awaitClose { Core.removeEventListener(cb) }
     }
 

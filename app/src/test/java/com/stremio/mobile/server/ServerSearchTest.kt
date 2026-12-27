@@ -14,22 +14,23 @@ class ServerSearchTest {
     }
 
     @Test
-    fun knowsAServerByBothAddresses() {
-        assertTrue(ServerSearch.isAt(ServerSearch.httpsUrl("192.168.1.24", "abc.stremio.rocks"), "192.168.1.24"))
+    fun knowsAServerByItsAddress() {
+        assertTrue(ServerSearch.isAt("https://192.168.1.24:12470", "192.168.1.24"))
         assertTrue(ServerSearch.isAt("http://192.168.1.24:11470", "192.168.1.24"))
-        assertFalse(ServerSearch.isAt("https://192-168-1-20.abc.stremio.rocks:12470", "192.168.1.24"))
+        assertFalse(ServerSearch.isAt("https://192.168.1.20:12470", "192.168.1.24"))
     }
 
     @Test
-    fun offersHttpsInsteadOfTheSavedPlainAddress() {
-        val secure = ServerSearch.httpsUrl("192.168.1.24", "abc.stremio.rocks")
+    fun keepsTheSavedAddressUnlessTheServerNowHasACertificate() {
+        val secure = "https://192.168.1.24:12470"
         val plain = "http://192.168.1.24:11470"
-        fun address(found: String, saved: String) = ServerSearch.addressFor(
-            FoundServer("name", "1", "192.168.1.24", found),
+        fun address(isSecure: Boolean, saved: String) = ServerSearch.addressFor(
+            FoundServer("name", "1", "192.168.1.24", plain, isSecure),
             ServerSelection(saved, listOf(ServerSelectionStore.LOCAL_URL, saved)),
         )
-        assertEquals(secure, address(found = secure, saved = plain))
-        assertEquals(secure, address(found = plain, saved = secure))
-        assertEquals(plain, address(found = plain, saved = plain))
+        assertEquals(secure, address(isSecure = true, saved = secure))
+        assertEquals(plain, address(isSecure = false, saved = plain))
+        // The plain one is where the certificate is read when the person chooses the server.
+        assertEquals(plain, address(isSecure = true, saved = plain))
     }
 }

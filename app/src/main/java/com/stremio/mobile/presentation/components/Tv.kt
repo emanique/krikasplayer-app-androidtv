@@ -1,5 +1,6 @@
 package com.stremio.mobile.presentation.components
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.CalendarMonth
@@ -231,6 +232,14 @@ private class TvLayerFocus {
 
 private val LocalTvLayerFocus = compositionLocalOf<TvLayerFocus?> { null }
 
+private val LocalTvLayerActive = compositionLocalOf { true }
+
+/** The Back key, for something inside a [TvFocusLayer]: the layers under the active one do not take it. */
+@Composable
+fun LayerBackHandler(enabled: Boolean = true, onBack: () -> Unit) {
+    BackHandler(enabled = enabled && LocalTvLayerActive.current, onBack = onBack)
+}
+
 internal fun FocusRequester.tryFocus(): Boolean = runCatching { requestFocus() }.getOrDefault(false)
 
 /** Focuses the first target that accepts it, waiting for it to be on screen. */
@@ -285,7 +294,7 @@ fun TvFocusLayer(active: Boolean, content: @Composable () -> Unit) {
             }
         }
     }
-    CompositionLocalProvider(LocalTvLayerFocus provides layerFocus) {
+    CompositionLocalProvider(LocalTvLayerFocus provides layerFocus, LocalTvLayerActive provides active) {
         Box(
             modifier = Modifier
                 .fillMaxSize()

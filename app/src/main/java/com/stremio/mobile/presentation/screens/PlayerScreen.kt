@@ -72,7 +72,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
 import java.net.URL
-import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 import org.json.JSONObject
@@ -84,6 +83,7 @@ import com.stremio.mobile.core.theme.AccentPurple
 import com.stremio.mobile.core.theme.AccentGreen
 import com.stremio.mobile.core.theme.DarkGlassSurface
 import com.stremio.mobile.core.theme.DarkMutedText
+import com.stremio.mobile.data.model.ChannelGuide
 import com.stremio.mobile.data.model.EpisodeOption
 import com.stremio.mobile.data.model.LIQUID_GLASS_RECOMMENDED_GLOBAL_ALPHA
 import com.stremio.mobile.data.model.LiquidGlassTuning
@@ -93,12 +93,18 @@ import com.stremio.mobile.player.PlayerRuntimeState
 import com.stremio.mobile.player.PlayerSubtitleStyle
 import com.stremio.mobile.server.CentralSubtitles
 import com.stremio.mobile.player.PlayerTrackOption
+import com.stremio.mobile.player.StreamLinks
 import com.stremio.mobile.presentation.screens.player.ClassicPlayerControls
 import com.stremio.mobile.presentation.screens.player.ModernPlayerControls
 import com.stremio.mobile.presentation.screens.player.PlayerControlsActions
 import com.stremio.mobile.presentation.screens.player.PlayerControlsState
 import com.stremio.mobile.presentation.screens.player.PlayerEpisodes
 import com.stremio.mobile.presentation.screens.player.PlayerGestureOverlays
+import com.stremio.mobile.presentation.screens.player.PlayerGuide
+import com.stremio.mobile.presentation.screens.player.SpeedMenu
+import com.stremio.mobile.presentation.screens.player.StreamOptionsMenu
+import com.stremio.mobile.presentation.screens.player.rememberNow
+import com.stremio.mobile.presentation.screens.player.rememberPictureInPicture
 import com.stremio.mobile.presentation.screens.player.playerGestures
 import com.stremio.mobile.presentation.viewmodel.NEXT_EPISODE_TIMEOUT_MS
 import com.stremio.mobile.presentation.screens.player.rememberPlayerGestureState
@@ -143,6 +149,10 @@ fun PlayerScreen(
     showNoSeedsBanner: Boolean = false,
     noSeedsReason: String? = null,
     onPlayNextBestStream: () -> Unit = {},
+    isChannel: Boolean = false,
+    channelGuide: ChannelGuide? = null,
+    isChannelGuideLoading: Boolean = false,
+    getStreamLinks: () -> StreamLinks? = { null },
     globalUiStyle: String = "classic",
     glassEffectsMode: String = "balanced",
     globalGlassAlpha: Float = LIQUID_GLASS_RECOMMENDED_GLOBAL_ALPHA,
@@ -277,6 +287,9 @@ fun PlayerScreen(
     var showAudioDialog by remember { mutableStateOf(false) }
     var showSubtitleDialog by remember { mutableStateOf(false) }
     var showEpisodes by remember { mutableStateOf(false) }
+    var showGuide by remember { mutableStateOf(false) }
+    var showSpeedMenu by remember { mutableStateOf(false) }
+    var showStreamOptions by remember { mutableStateOf(false) }
     var audioDefaultApplied by remember(activeUri, player) { mutableStateOf(false) }
     var subtitleDefaultApplied by remember(activeUri, player) { mutableStateOf(false) }
 
@@ -296,6 +309,19 @@ fun PlayerScreen(
         if (gestureState.isGestureActive) return
         lastActivityTime = System.currentTimeMillis()
         showControls = true
+    }
+
+    val isLive = isChannel || runtimeState.live != null
+    val pictureInPicture = rememberPictureInPicture(activity, runtimeState.videoWidth, runtimeState.videoHeight)
+
+    /** The positions that can be sought now: only the one being watched when none can. */
+    fun seekRange(): LongRange {
+        val live = player?.runtimeState?.value?.live
+        return when {
+            live != null -> if (live.isSeekable) live.startMs..live.endMs else positionMs..positionMs
+            isLive || durationMs <= 0 -> positionMs..positionMs
+            else -> 0L..durationMs
+        }
     }
 
     // Seek helper
@@ -331,6 +357,9 @@ fun PlayerScreen(
         showAudioDialog = false
         showSubtitleDialog = false
         showEpisodes = false
+        showGuide = false
+        showSpeedMenu = false
+        showStreamOptions = false
         showStatsPanel = false
         torrentStats = null
     }
@@ -586,17 +615,18 @@ fun PlayerScreen(
         }
     }
 
-    val speedOptions = listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f)
+    val now by rememberNow()
     val controlsState = PlayerControlsState(
         isPlaying = isPlaying,
         isBuffering = isBuffering,
+        hasFailed = playbackError != null,
         positionMs = positionMs,
         durationMs = durationMs,
         bufferedPositionMs = bufferedPositionMs,
         currentSpeed = currentSpeed,
         resizeMode = resizeMode,
         title = title,
-        showControls = showControls,
+        showControls = showControls && !pictureInPicture.isActive,
         hasInfoHash = infoHash != null,
         isStatsVisible = showStatsPanel,
         canSelectSubtitles = runtimeState.subtitleTracks.isNotEmpty(),
@@ -606,6 +636,12 @@ fun PlayerScreen(
         hasNextEpisode = nextVideo != null,
         isNextEpisodeLoading = nextEpisodeAsked,
         hasEpisodes = isSeries,
+        canRestart = !isLive && durationMs > 0,
+        isLive = isLive,
+        live = runtimeState.live,
+        hasGuide = isChannel,
+        programme = channelGuide?.current(now - (runtimeState.live?.delayMs(positionMs) ?: 0L)),
+        canPictureInPicture = pictureInPicture.isSupported,
     )
     val controlsActions = PlayerControlsActions(
         onBack = onBack,
@@ -618,23 +654,18 @@ fun PlayerScreen(
         onSeekTo = { seekTo(it) },
         onSkipForward = {
             val seekDur = profileSettings?.seekTimeDuration ?: 10000L
-            val newPos = (positionMs + seekDur).coerceAtMost(durationMs)
+            val newPos = (positionMs + seekDur).coerceIn(seekRange())
             seekTo(newPos)
             gestureState.showRightSeekIndicator = true
         },
         onSkipBack = {
             val seekDur = profileSettings?.seekTimeDuration ?: 10000L
-            val newPos = (positionMs - seekDur).coerceAtLeast(0)
+            val newPos = (positionMs - seekDur).coerceIn(seekRange())
             seekTo(newPos)
             gestureState.showLeftSeekIndicator = true
         },
-        onCycleSpeed = {
-            val currentIndex = speedOptions
-                .indexOfFirst { abs(it - currentSpeed) < 0.01f }
-                .let { if (it >= 0) it else speedOptions.indexOf(1.0f) }
-            val nextSpeed = speedOptions[(currentIndex + 1) % speedOptions.size]
-            currentSpeed = nextSpeed
-            player?.setPlaybackSpeed(nextSpeed)
+        onShowSpeed = {
+            showSpeedMenu = true
             resetActivityTimer()
         },
         onCycleAspect = {
@@ -678,6 +709,29 @@ fun PlayerScreen(
             showEpisodes = true
             resetActivityTimer()
         },
+        onRestart = {
+            seekTo(0L)
+            if (!isPlaying) {
+                player?.play()
+                onPausedChanged(false)
+            }
+        },
+        onGoLive = {
+            runtimeState.live?.let { seekTo(it.endMs) }
+            if (!isPlaying) {
+                player?.play()
+                onPausedChanged(false)
+            }
+        },
+        onShowGuide = {
+            showGuide = true
+            resetActivityTimer()
+        },
+        onPictureInPicture = { pictureInPicture.enter() },
+        onShowOptions = {
+            showStreamOptions = true
+            resetActivityTimer()
+        },
     )
 
     val globalTheme = remember(
@@ -710,6 +764,7 @@ fun PlayerScreen(
             Key.MediaFastForward -> controlsActions.onSkipForward()
             Key.MediaRewind -> controlsActions.onSkipBack()
             Key.MediaNext -> controlsActions.onNextEpisode()
+            Key.Guide -> if (isChannel) controlsActions.onShowGuide()
             else -> {
                 if (showControls || isTvPanelOpen) {
                     lastActivityTime = System.currentTimeMillis()
@@ -719,11 +774,11 @@ fun PlayerScreen(
                 when (key) {
                     Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> controlsActions.onPlayPause()
                     Key.DirectionLeft -> {
-                        seekToSilently((positionMs - seekDuration).coerceAtLeast(0))
+                        seekToSilently((positionMs - seekDuration).coerceIn(seekRange()))
                         gestureState.showLeftSeekIndicator = true
                     }
                     Key.DirectionRight -> {
-                        seekToSilently((positionMs + seekDuration).coerceAtMost(durationMs))
+                        seekToSilently((positionMs + seekDuration).coerceIn(seekRange()))
                         gestureState.showRightSeekIndicator = true
                     }
                     Key.DirectionUp, Key.DirectionDown -> resetActivityTimer()
@@ -794,7 +849,7 @@ fun PlayerScreen(
                     activity = activity,
                     context = context,
                     position = { positionMs },
-                    duration = { durationMs },
+                    seekRange = ::seekRange,
                     onGestureStart = {
                         // A drag started: drop the controls and cancel any pending tap toggle so a
                         // quick flick can't later flash the overlay back on.
@@ -820,9 +875,9 @@ fun PlayerScreen(
                         showControls = false
                         val seekDur = profileSettings?.seekTimeDuration ?: 10000L
                         val newPos = if (forward) {
-                            (positionMs + seekDur).coerceAtMost(durationMs)
+                            (positionMs + seekDur).coerceIn(seekRange())
                         } else {
-                            (positionMs - seekDur).coerceAtLeast(0)
+                            (positionMs - seekDur).coerceIn(seekRange())
                         }
                         seekToSilently(newPos)
                     },
@@ -1012,7 +1067,7 @@ fun PlayerScreen(
         }
 
         // No Seeds / Too Slow Banner ΓÇö independent of showControls, opposite corner from the next-episode popup
-        if (showNoSeedsBanner) {
+        if (showNoSeedsBanner && !pictureInPicture.isActive) {
             Box(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
@@ -1028,7 +1083,7 @@ fun PlayerScreen(
         }
 
         // Next Episode Popup — shown near the end of an episode, independent of showControls, no animation
-        if (showNextVideoPopup && nextVideo != null) {
+        if (showNextVideoPopup && nextVideo != null && !pictureInPicture.isActive) {
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
@@ -1061,6 +1116,30 @@ fun PlayerScreen(
         )
     }
 
+    if (showGuide) {
+        PlayerGuide(guide = channelGuide, isLoading = isChannelGuideLoading, onDismiss = { showGuide = false })
+    }
+
+    if (showSpeedMenu) {
+        SpeedMenu(
+            speed = currentSpeed,
+            onSelect = { speed ->
+                currentSpeed = speed
+                player?.setPlaybackSpeed(speed)
+            },
+            onDismiss = { showSpeedMenu = false },
+        )
+    }
+
+    if (showStreamOptions) {
+        StreamOptionsMenu(
+            links = remember { getStreamLinks() },
+            subtitleUrl = runtimeState.subtitleTracks.firstOrNull { it.selected }?.url,
+            onLeavingPlayer = { player?.pause() },
+            onDismiss = { showStreamOptions = false },
+        )
+    }
+
     // Audio Tracks Dialogue
     if (showAudioDialog) {
         AudioTracksDialog(
@@ -1070,6 +1149,8 @@ fun PlayerScreen(
                 onAudioTrackSelected(track)
                 showAudioDialog = false
             },
+            delayMs = runtimeState.audioDelayMs,
+            onDelayChange = { player?.setAudioDelay(it) },
             onDismiss = { showAudioDialog = false }
         )
     }
@@ -1227,6 +1308,8 @@ fun NextEpisodePopup(
 fun AudioTracksDialog(
     tracks: List<PlayerTrackOption>,
     onSelect: (PlayerTrackOption) -> Unit,
+    delayMs: Long,
+    onDelayChange: (Long) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -1261,6 +1344,16 @@ fun AudioTracksDialog(
                         )
                     }
                 }
+                Stepper(
+                    label = "DELAY",
+                    value = delayMs / 1000f,
+                    unit = "s",
+                    step = 0.1f,
+                    min = -5f,
+                    max = 5f,
+                    formatValue = { String.format(java.util.Locale.US, "%+.1f", it) },
+                    onChange = { onDelayChange((it * 10).roundToInt() * 100L) },
+                )
                 ThemedTextButton(
                     text = "Close",
                     onClick = onDismiss,
