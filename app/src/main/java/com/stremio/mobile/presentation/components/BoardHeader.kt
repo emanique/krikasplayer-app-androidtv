@@ -22,6 +22,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stremio.mobile.core.theme.ScreenGutter
 import com.stremio.mobile.data.repository.AccountProfile
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import com.stremio.mobile.core.theme.overlayTint
+import com.stremio.mobile.core.theme.MutedText
+import com.stremio.mobile.core.theme.clawShape
 
 @Composable
 fun BoardHeader(
@@ -40,21 +48,25 @@ fun BoardHeader(
                 .padding(start = 5.dp)
                 .size(44.dp),
         )
-        Spacer(modifier = Modifier.width(10.dp))
-        StremioName(fontSize = 20.sp)
-        Spacer(modifier = Modifier.weight(1f))
-        Box(
+        Row(
             modifier = Modifier
-                .size(44.dp)
-                .clickable(onClick = onOpenSearch),
-            contentAlignment = Alignment.Center,
+                .padding(start = 12.dp, end = if (profile != null) 8.dp else 0.dp)
+                .weight(1f)
+                .height(42.dp)
+                .clip(clawShape(15.dp, 6.dp))
+                .background(overlayTint(0.09f))
+                .clickable(onClick = onOpenSearch)
+                .padding(horizontal = 13.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Icon(
                 imageVector = Icons.Default.Search,
-                contentDescription = "Search",
-                tint = TextPrimary,
-                modifier = Modifier.size(28.dp),
+                contentDescription = null,
+                tint = MutedText,
+                modifier = Modifier.size(20.dp),
             )
+            Text(text = "Search", color = MutedText, fontSize = 14.sp, maxLines = 1)
         }
         if (profile != null) {
             Box(

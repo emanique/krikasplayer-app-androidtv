@@ -51,6 +51,7 @@ private fun createVariableFontFamily(resId: Int) = FontFamily(
 )
 
 enum class AppFont(val displayName: String, val resId: Int) {
+    RUBIK("Rubik", R.font.rubik),
     PLUS_JAKARTA_SANS("Plus Jakarta Sans", R.font.plus_jakarta_sans),
     INTER("Inter", R.font.inter),
     GEIST("Geist", R.font.geist),
@@ -85,7 +86,7 @@ fun getTypography(fontFamily: FontFamily): Typography {
 }
 
 @Composable
-fun StremioMobileTheme(appFont: AppFont = AppFont.PLUS_JAKARTA_SANS, content: @Composable () -> Unit) {
+fun StremioMobileTheme(appFont: AppFont = AppFont.RUBIK, content: @Composable () -> Unit) {
     val typography = remember(appFont) { getTypography(appFont.fontFamily) }
     val theme = AppThemes.current
     val view = LocalView.current

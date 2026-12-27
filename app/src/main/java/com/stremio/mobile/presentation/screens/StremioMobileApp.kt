@@ -600,7 +600,7 @@ fun StremioMobileApp(viewModel: MainViewModel) {
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 Text(
-                                    text = update.info.releaseNotes.ifBlank { "A new version of Stremio is available." },
+                                    text = update.info.releaseNotes.ifBlank { "A new version of KriKas Player is available." },
                                     color = MutedText,
                                     fontSize = 13.sp,
                                     lineHeight = 18.sp,
@@ -629,7 +629,7 @@ fun StremioMobileApp(viewModel: MainViewModel) {
                 }
                 is UpdateState.NeedsInstallPermission -> InstallPermissionDialog(
                     text = "Android needs your permission before version ${update.info.versionName} can be installed. " +
-                        "On the next screen, turn it on for Stremio Native and come back: the update goes on by itself.",
+                        "On the next screen, turn it on for KriKas Player and come back: the update goes on by itself.",
                     onAllow = viewModel::allowInstalls,
                     onLater = viewModel::dismissUpdateDialog,
                 )
@@ -756,7 +756,7 @@ fun StremioMobileApp(viewModel: MainViewModel) {
             if (asksInstallPermission && isUpdateSettled) {
                 InstallPermissionDialog(
                     text = "The app updates itself, and Android needs your permission for that. " +
-                        "On the next screen, turn it on for Stremio Native and come back. This is asked only once.",
+                        "On the next screen, turn it on for KriKas Player and come back. This is asked only once.",
                     onAllow = viewModel::allowInstalls,
                     onLater = viewModel::dismissInstallPermissionPrompt,
                 )

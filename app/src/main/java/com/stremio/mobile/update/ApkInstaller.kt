@@ -31,7 +31,7 @@ class ApkInstaller(private val context: Context) {
                 continue
             }
         }
-        throw IllegalStateException("Open the Android settings and allow Stremio Native to install apps.")
+        throw IllegalStateException("Open the Android settings and allow KriKas Player to install apps.")
     }
 
     fun install(file: File) {

@@ -23,9 +23,6 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
 import androidx.compose.material.icons.automirrored.outlined.ViewList
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.runtime.MutableState
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.activity.compose.BackHandler
 import android.content.Context
@@ -113,14 +110,26 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.window.Dialog
 import kotlinx.coroutines.delay
+import com.stremio.mobile.core.theme.DarkBackground
+import com.stremio.mobile.core.theme.DarkMutedText
+import com.stremio.mobile.core.theme.OnAccent
+import androidx.compose.foundation.layout.fillMaxHeight
+import com.stremio.mobile.presentation.components.FeaturedLabel
+import com.stremio.mobile.presentation.components.TitleMark
+import com.stremio.mobile.core.theme.PosterClaw
+import com.stremio.mobile.core.theme.clawShape
+import com.stremio.mobile.core.theme.AccentBrush
+import com.stremio.mobile.presentation.components.PlayCircle
+import androidx.compose.ui.graphics.drawscope.inset
+import androidx.compose.ui.graphics.drawOutline
 
 /** Space between the menu and the content, also used by the details. */
-internal val TvContentStart = 35.dp
+internal val TvContentStart = 14.dp
 private val PosterWidth = 147.dp
 private val PosterHeight = 215.dp
 private val PosterGap = 21.dp
-private val PosterShape = RoundedCornerShape(10.dp)
-private val FeaturedShape = RoundedCornerShape(26.dp)
+private val PosterShape = PosterClaw
+private val FeaturedShape = clawShape(38.dp, 10.dp)
 private val RowTitleHeight = 53.dp
 private val NoTitleHeight = 28.dp
 
@@ -142,8 +151,8 @@ internal fun CatalogShelf.toTvShelf(key: String, onSeeAll: (() -> Unit)? = null)
     TvShelf(key = key, title = title, items = items, isLoading = isLoading, onSeeAll = onSeeAll)
 
 /**
- * The browsing screen of a television, laid out as in the Stremio app for Android TV: the film in
- * focus is described at the top, and the row in focus always stays right below it.
+ * The browsing screen of a television: a card at the top with the featured films or the film in
+ * focus, and the row in focus always right below it.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -334,73 +343,104 @@ private fun TvFeatured(
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
                 onOpen(items[index])
             }
-            .border(3.dp, if (isFocused) TextPrimary else Color.Transparent, FeaturedShape),
+            .border(3.dp, if (isFocused) AccentPurple else Color.Transparent, FeaturedShape),
     ) {
         Crossfade(targetState = items[index], animationSpec = tween(500), label = "tvFeaturedItem") { item ->
             TvFeaturedPicture(item)
         }
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp),
-        ) {
-            repeat(items.size) { dot ->
-                val isShown = dot == index
-                Box(
-                    modifier = Modifier
-                        .size(if (isShown) 12.dp else 6.dp, 6.dp)
-                        .clip(RoundedCornerShape(3.dp))
-                        .background(Color.White.copy(alpha = if (isShown) 1f else 0.4f)),
-                )
+        if (items.size > 1) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
+                modifier = Modifier.align(Alignment.CenterEnd).padding(end = 14.dp).width(196.dp).fillMaxHeight(),
+            ) {
+                items.take(5).forEachIndexed { position, item -> TvFeaturedEntry(item, isShown = position == index) }
             }
         }
+    }
+}
+
+/** One of the featured films, in the list at the right of the card. */
+@Composable
+private fun TvFeaturedEntry(item: CatalogItem, isShown: Boolean) {
+    Column(
+        verticalArrangement = Arrangement.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(39.dp)
+            .clip(clawShape(13.dp, 5.dp))
+            .then(if (isShown) Modifier.background(AccentBrush) else Modifier.background(DarkBackground.copy(alpha = 0.78f)))
+            .padding(horizontal = 12.dp),
+    ) {
+        Text(
+            text = item.name,
+            color = if (isShown) OnAccent else Color.White,
+            fontSize = 13.sp,
+            lineHeight = 15.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = listOfNotNull(item.releaseInfo, item.imdbRating?.let { "IMDb $it" }).joinToString("  "),
+            color = if (isShown) OnAccent else DarkMutedText,
+            fontSize = 10.sp,
+            lineHeight = 12.sp,
+            maxLines = 1,
+        )
     }
 }
 
 @Composable
 private fun TvFeaturedPicture(item: CatalogItem) {
     Box(modifier = Modifier.fillMaxSize()) {
-        AsyncImage(
-            model = ImageRequest.Builder(LocalContext.current)
-                .data(item.background ?: item.poster)
-                .size(1280, 720)
-                .crossfade(true)
-                .build(),
-            contentDescription = item.name,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize(),
-        )
-        Box(
-            Modifier.fillMaxSize().background(
-                Brush.horizontalGradient(0f to Color(0xEE050515), 0.52f to Color(0x88050515), 1f to Color(0x22050515)),
-            ),
-        )
-        Box(
-            Modifier.fillMaxSize().background(
-                Brush.verticalGradient(0f to Color.Transparent, 0.6f to Color.Transparent, 1f to Color(0xCC050515)),
-            ),
-        )
-        Column(
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.align(Alignment.BottomStart).padding(24.dp).widthIn(max = 520.dp),
+        TvCardPicture(item)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.align(Alignment.BottomStart).padding(start = 24.dp, bottom = 26.dp).widthIn(max = 480.dp),
         ) {
-            GlassPill(text = "Featured now")
-            Text(
-                text = item.name,
-                color = Color.White,
-                fontSize = 34.sp,
-                lineHeight = 38.sp,
-                fontWeight = FontWeight.ExtraBold,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = listOfNotNull(item.releaseInfo, item.imdbRating?.let { "IMDb $it" }).joinToString("  "),
-                color = Color(0xFFE7E1FF),
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-            )
+            PlayCircle(64.dp)
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                FeaturedLabel()
+                Text(
+                    text = item.name,
+                    color = Color.White,
+                    fontSize = 34.sp,
+                    lineHeight = 38.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = listOfNotNull(item.releaseInfo, item.imdbRating?.let { "IMDb $it" }).joinToString("  "),
+                    color = DarkMutedText,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
         }
     }
+}
+
+/** The picture of a film at the right of the card; its left side is a plain surface, for the text. */
+@Composable
+private fun BoxScope.TvCardPicture(item: CatalogItem) {
+    Box(Modifier.fillMaxSize().background(DarkBackground))
+    AsyncImage(
+        model = ImageRequest.Builder(LocalContext.current)
+            .data(item.background ?: item.poster)
+            .size(1280, 720)
+            .crossfade(true)
+            .build(),
+        contentDescription = item.name,
+        contentScale = ContentScale.Crop,
+        modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight().fillMaxWidth(0.68f),
+    )
+    Box(
+        Modifier.align(Alignment.CenterEnd).fillMaxHeight().fillMaxWidth(0.69f).background(
+            Brush.horizontalGradient(0f to DarkBackground, 0.28f to DarkBackground.copy(alpha = 0.78f), 0.55f to DarkBackground.copy(alpha = 0.2f), 0.75f to Color.Transparent),
+        ),
+    )
 }
 
 @Composable
@@ -418,14 +458,20 @@ private fun TvShelfRow(
     Column(modifier = Modifier.graphicsLayer { alpha = brightness }) {
         Box(modifier = Modifier.height(titleHeight), contentAlignment = Alignment.TopStart) {
             if (shelf.title != null) {
-                Text(
-                    text = shelf.title,
-                    color = TextPrimary,
-                    fontSize = 21.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(11.dp),
                     modifier = Modifier.padding(start = TvContentStart),
-                )
+                ) {
+                    TitleMark(20.dp)
+                    Text(
+                        text = shelf.title,
+                        color = TextPrimary,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                    )
+                }
             }
         }
         if (shelf.items.isEmpty()) {
@@ -489,7 +535,7 @@ private fun TvPoster(
     modifier: Modifier = Modifier,
 ) {
     var isFocused by remember { mutableStateOf(false) }
-    val scale by animateFloatAsState(if (isFocused) 1.13f else 1f, label = "tvPosterScale")
+    val scale by animateFloatAsState(if (isFocused) 1.07f else 1f, label = "tvPosterScale")
     Box(
         modifier = modifier
             .zIndex(if (isFocused) 1f else 0f)
@@ -508,11 +554,11 @@ private fun TvPoster(
                 if (item.isChannel) {
                     Modifier.width(PosterWidth)
                 } else {
-                    Modifier.size(PosterWidth, PosterHeight).clip(PosterShape).background(CardFallback)
+                    Modifier.size(PosterWidth, PosterHeight).clip(PosterShape).background(CardFallback).tvOutline(isFocused)
                 },
             ),
     ) {
-        if (item.isChannel) TvChannel(item, isOutlined = false) else TvPosterPicture(item, watchedAlignment = Alignment.TopEnd)
+        if (item.isChannel) TvChannel(item, isOutlined = isFocused) else TvPosterPicture(item, watchedAlignment = Alignment.TopEnd)
     }
 }
 
@@ -532,13 +578,9 @@ private fun Modifier.tvOutline(isShown: Boolean) = drawWithContent {
     drawContent()
     if (isShown) {
         val stroke = 3.dp.toPx()
-        drawRoundRect(
-            color = TextPrimary,
-            topLeft = Offset(stroke / 2, stroke / 2),
-            size = Size(size.width - stroke, size.height - stroke),
-            cornerRadius = CornerRadius(9.dp.toPx()),
-            style = Stroke(stroke),
-        )
+        inset(stroke / 2) {
+            drawOutline(PosterShape.createOutline(this.size, layoutDirection, this), AccentPurple, style = Stroke(stroke))
+        }
     }
 }
 
@@ -566,13 +608,13 @@ private fun BoxScope.TvPosterPicture(item: CatalogItem, watchedAlignment: Alignm
                 .clip(RoundedCornerShape(2.dp))
                 .background(Color(0x99000000)),
         ) {
-            Box(Modifier.fillMaxWidth(item.progress.coerceIn(0f, 1f)).height(4.dp).background(Color.White))
+            Box(Modifier.fillMaxWidth(item.progress.coerceIn(0f, 1f)).height(4.dp).background(AccentBrush))
         }
     } else if (item.watched) {
         Icon(
             imageVector = Icons.Outlined.Check,
             contentDescription = null,
-            tint = Color.White,
+            tint = OnAccent,
             modifier = Modifier
                 .align(watchedAlignment)
                 .padding(6.dp)
@@ -707,7 +749,7 @@ private fun TvFilterBar(
                     .padding(end = 11.8.dp)
                     .size(42.dp)
                     .clip(RoundedCornerShape(9.dp))
-                    .background(if (isFocused) TextPrimary else GlassSurface)
+                    .then(if (isFocused) Modifier.background(AccentBrush) else Modifier.background(GlassSurface))
                     .tvFocusMemory()
                     .onFocusChanged { isFocused = it.isFocused }
                     .clickable(
@@ -719,7 +761,7 @@ private fun TvFilterBar(
                 Icon(
                     imageVector = if (isGrid) Icons.AutoMirrored.Outlined.ViewList else Icons.Outlined.GridView,
                     contentDescription = if (isGrid) "Show rows" else "Show grid",
-                    tint = if (isFocused) DialogSurface else TextPrimary,
+                    tint = if (isFocused) OnAccent else TextPrimary,
                     modifier = Modifier.size(if (isGrid) 21.dp else 17.dp),
                 )
             }
@@ -758,42 +800,26 @@ private fun TvPreview(item: CatalogItem?, showsDescription: Boolean) {
         shown = TvMetaSource.complete(item)
     }
     val film = shown ?: return
-    Box(modifier = Modifier.fillMaxSize()) {
-        AsyncImage(
-            model = ImageRequest.Builder(LocalContext.current)
-                .data(film.background)
-                .size(960, 540)
-                .crossfade(300)
-                .build(),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .fillMaxWidth(0.66f)
-                .height(376.dp)
-                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                .drawWithContent {
-                    drawContent()
-                    drawRect(
-                        Brush.horizontalGradient(0f to Color.Transparent, 0.5f to Color.Black.copy(alpha = 0.8f), 1f to Color.Black),
-                        blendMode = BlendMode.DstIn,
-                    )
-                    drawRect(
-                        Brush.verticalGradient(0f to Color.Black, 0.55f to Color.Black, 1f to Color.Transparent),
-                        blendMode = BlendMode.DstIn,
-                    )
-                },
-        )
+    Box(
+        modifier = Modifier
+            .padding(start = TvContentStart, end = 28.dp, top = 14.dp)
+            .fillMaxWidth()
+            .height(if (showsDescription) 248.dp else 220.dp)
+            .clip(FeaturedShape),
+    ) {
+        TvCardPicture(film)
         if (showsDescription) Column(
+            verticalArrangement = Arrangement.Center,
             modifier = Modifier
-                .padding(start = TvContentStart - 2.dp, top = 34.dp)
-                .widthIn(max = 420.dp),
+                .fillMaxHeight()
+                .padding(start = 26.dp)
+                .widthIn(max = 400.dp),
         ) {
             Text(
                 text = film.name,
-                color = TextPrimary,
-                fontSize = 36.sp,
-                lineHeight = 48.sp,
+                color = Color.White,
+                fontSize = 30.sp,
+                lineHeight = 38.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -801,9 +827,9 @@ private fun TvPreview(item: CatalogItem?, showsDescription: Boolean) {
             TvMetaLine(film)
             Text(
                 text = film.description.orEmpty(),
-                color = TextPrimary,
-                fontSize = 15.sp,
-                lineHeight = 19.sp,
+                color = Color.White,
+                fontSize = 14.sp,
+                lineHeight = 18.sp,
                 minLines = 3,
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
@@ -812,11 +838,11 @@ private fun TvPreview(item: CatalogItem?, showsDescription: Boolean) {
             if (film.cast.isNotEmpty()) {
                 Text(
                     text = film.cast.take(3).joinToString(", "),
-                    color = MutedText,
+                    color = DarkMutedText,
                     fontSize = 13.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 18.dp),
+                    modifier = Modifier.padding(top = 12.dp),
                 )
             }
         }
@@ -834,13 +860,13 @@ private fun TvMetaLine(film: CatalogItem) {
         val facts = listOfNotNull(film.runtime, film.releaseInfo?.takeIf { it != "Episode" }, film.genres.firstOrNull())
             .filter { it.isNotBlank() }
         facts.forEachIndexed { index, fact ->
-            if (index > 0) Text(text = "•", color = MutedText, fontSize = 10.sp)
-            Text(text = fact, color = TextPrimary, fontSize = 13.sp, maxLines = 1)
+            if (index > 0) Text(text = "•", color = DarkMutedText, fontSize = 10.sp)
+            Text(text = fact, color = Color.White, fontSize = 13.sp, maxLines = 1)
         }
         if (rating != null) {
-            if (facts.isNotEmpty()) Text(text = "•", color = MutedText, fontSize = 10.sp)
+            if (facts.isNotEmpty()) Text(text = "•", color = DarkMutedText, fontSize = 10.sp)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(text = rating, color = TextPrimary, fontSize = 13.sp)
+                Text(text = rating, color = Color.White, fontSize = 13.sp)
                 Text(
                     text = "IMDb",
                     color = Color.Black,
@@ -862,14 +888,14 @@ private fun TvMetaLine(film: CatalogItem) {
 internal fun TvFilter(title: String, label: String, options: List<String>, selectedIndex: Int, onSelect: (Int) -> Unit) {
     var isOpen by remember { mutableStateOf(false) }
     var isFocused by remember { mutableStateOf(false) }
-    val color = if (isFocused) DialogSurface else TextPrimary
+    val color = if (isFocused) OnAccent else TextPrimary
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier
             .height(41.dp)
             .clip(RoundedCornerShape(9.dp))
-            .background(if (isFocused) TextPrimary else GlassSurface)
+            .then(if (isFocused) Modifier.background(AccentBrush) else Modifier.background(GlassSurface))
             .tvFocusMemory()
             .onFocusChanged { isFocused = it.isFocused }
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { isOpen = true }
@@ -907,7 +933,7 @@ internal fun TvFilter(title: String, label: String, options: List<String>, selec
 @Composable
 private fun TvOption(text: String, isSelected: Boolean, takesFocus: Boolean, onClick: () -> Unit) {
     var isFocused by remember { mutableStateOf(false) }
-    val color = if (isFocused) DialogSurface else TextPrimary
+    val color = if (isFocused) OnAccent else TextPrimary
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier

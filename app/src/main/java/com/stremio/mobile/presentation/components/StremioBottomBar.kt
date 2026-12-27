@@ -61,6 +61,9 @@ import com.stremio.mobile.core.theme.AccentPurple
 import com.stremio.mobile.presentation.navigation.AppView
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import com.stremio.mobile.core.theme.OnAccent
+import com.stremio.mobile.core.theme.AccentBrush
+import com.stremio.mobile.core.theme.clawShape
 
 @Composable
 fun StremioBottomBar(
@@ -79,17 +82,19 @@ fun StremioBottomBar(
     } else {
         GlassLegibility.Default
     }
-    val barShape = RoundedCornerShape(30.dp)
-    val indicatorShape = RoundedCornerShape(999.dp)
+    val barShape = clawShape(26.dp, 10.dp)
+    val indicatorShape = clawShape(18.dp, 7.dp)
     val barSurfaceAlpha = (tuning.surfaceAlpha * legibility.surfaceAlphaBoost).coerceIn(0.08f, 0.90f)
     val barBorderAlpha = (0.14f * legibility.borderAlphaBoost).coerceIn(0.08f, 0.44f)
     val barShadowAlpha = (tuning.shadowAlpha * legibility.shadowAlphaBoost).coerceIn(0f, 0.70f)
-    val selectedTabColor = if (theme.style == "modern") legibility.foreground else TextPrimary
+    val selectedTabColor = if (theme.style == "modern") legibility.foreground else OnAccent
     val unselectedTabColor = if (theme.style == "modern") legibility.mutedForeground else MutedText
     val selectedIconColor = if (theme.style == "modern" && theme.adaptiveGlassContrast) {
         legibility.foreground
-    } else {
+    } else if (theme.style == "modern") {
         AccentPurple
+    } else {
+        OnAccent
     }
 
     var rawPointerOffset by remember { mutableStateOf(Offset.Unspecified) }
@@ -352,7 +357,13 @@ fun StremioBottomBar(
                         transformOrigin = TransformOrigin.Center,
                     )
                     .clip(indicatorShape)
-                    .background(AccentPurple.copy(alpha = ((0.30f + 0.10f * lift) * legibility.surfaceAlphaBoost).coerceIn(0f, 0.62f)))
+                    .then(
+                        if (theme.style == "modern") {
+                            Modifier.background(AccentPurple.copy(alpha = ((0.30f + 0.10f * lift) * legibility.surfaceAlphaBoost).coerceIn(0f, 0.62f)))
+                        } else {
+                            Modifier.background(AccentBrush)
+                        },
+                    )
                     .border(0.7.dp, AccentPurple.copy(alpha = (0.38f * legibility.borderAlphaBoost).coerceIn(0f, 0.82f)), indicatorShape)
             )
         }
@@ -401,7 +412,7 @@ private fun BottomTab(
     Column(
         modifier = Modifier
             .width(70.dp)
-            .clip(RoundedCornerShape(999.dp))
+            .clip(clawShape(18.dp, 7.dp))
             .clickable(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -418,7 +429,7 @@ private fun BottomTab(
             text = view.label,
             color = color,
             fontSize = 10.sp,
-            fontWeight = FontWeight.ExtraBold,
+            fontWeight = FontWeight.Bold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(bottom = 7.dp),

@@ -23,8 +23,8 @@ class AuthRepository(
     private val preferences = context.getSharedPreferences("stremio_account", Context.MODE_PRIVATE)
 
     fun getSelectedFont(): AppFont {
-        val name = preferences.getString("selected_font", AppFont.PLUS_JAKARTA_SANS.name) ?: AppFont.PLUS_JAKARTA_SANS.name
-        return runCatching { AppFont.valueOf(name) }.getOrDefault(AppFont.PLUS_JAKARTA_SANS)
+        val name = preferences.getString("selected_font", AppFont.RUBIK.name) ?: AppFont.RUBIK.name
+        return runCatching { AppFont.valueOf(name) }.getOrDefault(AppFont.RUBIK)
     }
 
     fun setSelectedFont(font: AppFont) {

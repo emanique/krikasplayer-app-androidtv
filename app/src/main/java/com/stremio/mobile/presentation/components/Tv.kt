@@ -102,6 +102,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.stremio.mobile.core.theme.OnAccent
+import com.stremio.mobile.core.theme.AccentBrush
+import com.stremio.mobile.core.theme.ButtonShape
+import com.stremio.mobile.core.theme.clawShape
+import androidx.compose.ui.graphics.Brush
 
 /** True on a television, where the app is used with a remote control instead of touch. */
 val LocalIsTv = staticCompositionLocalOf { false }
@@ -109,9 +114,9 @@ val LocalIsTv = staticCompositionLocalOf { false }
 /** Focus target of the main button in the player, focused when its controls appear. */
 val LocalTvPlayRequester = staticCompositionLocalOf<FocusRequester?> { null }
 
-/** Width of the closed menu. The narrow one is for phones with the television style. */
+/** Width of the menu, with the space around it. The narrow one is for phones with the television style. */
 val TvRailWidth: Dp
-    @Composable get() = if (LocalConfiguration.current.screenWidthDp >= 600) 108.dp else 64.dp
+    @Composable get() = if (LocalConfiguration.current.screenWidthDp >= 600) 112.dp else 64.dp
 
 /** Makes the focused element visible from the sofa. Changes nothing on phones, unless [forced]. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -123,7 +128,7 @@ fun TvEnvironment(forced: Boolean = false, content: @Composable () -> Unit) {
         content()
         return
     }
-    val focusColor = if (AppThemes.current.isLight) AccentPurple else Color.White
+    val focusColor = AccentPurple
     CompositionLocalProvider(
         LocalIsTv provides true,
         LocalIndication provides TvFocusIndication(isPill = false),
@@ -172,7 +177,7 @@ private data class TvFocusIndication(
             drawContent()
             if (!focused && !pressed) return
             // Read here so that changing the theme keeps the ring of the element in focus.
-            val color = if (AppThemes.current.isLight) AccentPurple else Color.White
+            val color = AccentPurple
             val stroke = 3.dp.toPx()
             val halfHeight = size.minDimension / 2
             val radius = CornerRadius(if (isPill) halfHeight else minOf(16.dp.toPx(), halfHeight))
@@ -305,7 +310,7 @@ fun Modifier.tvFocusOutline(): Modifier {
     return onFocusChanged { focused = it.isFocused }.border(
         width = 3.dp,
         color = if (focused) TextPrimary else Color.Transparent,
-        shape = RoundedCornerShape(percent = 50),
+        shape = ButtonShape,
     )
 }
 
@@ -420,10 +425,10 @@ fun Modifier.tvScrollKeys(listState: LazyListState): Modifier {
     }.focusGroup()
 }
 
-/** Entries of the menu of a television, in the order of the Stremio app for Android TV. */
+/** Entries of the menu of a television. */
 enum class TvMenuEntry(val label: String, val icon: ImageVector, val view: AppView?) {
-    Search("Search", Icons.Outlined.Search, null),
     Home("Home", Icons.Outlined.Home, AppView.Home),
+    Search("Search", Icons.Outlined.Search, null),
     Discover("Discover", Icons.Outlined.Explore, AppView.Discover),
     Library("Library", Icons.Outlined.VideoLibrary, AppView.Library),
     Calendar("Calendar", Icons.Outlined.CalendarMonth, null),
@@ -433,8 +438,8 @@ enum class TvMenuEntry(val label: String, val icon: ImageVector, val view: AppVi
 }
 
 /**
- * Sections of the app at the left of the screen, where the remote control reaches them from any row.
- * Only the icons are shown until the menu has the focus; it then opens over the screen, with the names.
+ * Sections of the app in a panel at the left, where the remote control reaches them from any row. It
+ * keeps its size and the names are always in sight, so nothing moves or gets dark when it has the focus.
  * The details belong to no section, so there [selected] is null and the focus enters at Home.
  */
 @Composable
@@ -447,50 +452,55 @@ fun TvNavigationRail(
     onFocusChanged: (Boolean) -> Unit = {},
     onSelect: (TvMenuEntry) -> Unit,
 ) {
-    var isOpen by remember { mutableStateOf(false) }
-    val width by animateDpAsState(if (isOpen) 218.dp else TvRailWidth, label = "tvMenuWidth")
-    val shade by animateFloatAsState(if (isOpen) 0.5f else 0f, label = "tvMenuShade")
     val isTall = LocalConfiguration.current.screenHeightDp >= 500
-    val entryHeight = if (isTall) 53.dp else 40.dp
-    val panel = AppThemes.current.background
+    val entryShape = clawShape(14.dp, 5.dp)
 
     @Composable
     fun Entry(entry: TvMenuEntry) {
         var isFocused by remember { mutableStateOf(false) }
+        val isSelected = entry == selected
+        val label = if (entry == TvMenuEntry.Profile) profileName ?: entry.label else entry.label
         val color = when {
-            isFocused -> panel
-            entry == selected -> AccentPurple
-            else -> TextPrimary
+            isFocused -> OnAccent
+            isSelected -> AccentPurple
+            else -> MutedText
         }
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
             modifier = Modifier
                 .then(if (entry == (selected ?: TvMenuEntry.Home)) Modifier.focusRequester(entryFocus) else Modifier)
                 .fillMaxWidth()
-                .height(entryHeight)
-                .clip(RoundedCornerShape(10.dp))
-                .background(if (isFocused) TextPrimary else Color.Transparent)
+                .height(if (isTall) 50.dp else 38.dp)
+                .clip(entryShape)
+                .then(
+                    when {
+                        isFocused -> Modifier.background(AccentBrush)
+                        isSelected -> Modifier.background(AccentPurple.copy(alpha = 0.16f))
+                        else -> Modifier
+                    },
+                )
                 .onFocusChanged { isFocused = it.isFocused }
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onSelect(entry) }
-                .padding(start = if (isTall) 15.dp else 9.dp),
+                .padding(horizontal = 4.dp),
         ) {
             if (entry == TvMenuEntry.Profile && profileImage != null) {
                 AsyncImage(
                     model = profileImage,
                     contentDescription = entry.label,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.size(26.dp).clip(CircleShape),
+                    modifier = Modifier.size(24.dp).clip(CircleShape),
                 )
             } else {
-                Icon(imageVector = entry.icon, contentDescription = entry.label, tint = color, modifier = Modifier.size(26.dp))
+                Icon(imageVector = entry.icon, contentDescription = entry.label, tint = color, modifier = Modifier.size(22.dp))
             }
-            if (isOpen) {
+            if (isTall) {
                 Text(
-                    text = if (entry == TvMenuEntry.Profile) profileName ?: entry.label else entry.label,
+                    text = label,
                     color = color,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 11.sp,
+                    lineHeight = 13.sp,
+                    fontWeight = FontWeight.Medium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -498,16 +508,15 @@ fun TvNavigationRail(
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize().drawBehind { drawRect(panel.copy(alpha = shade)) }) {
+    Box(modifier = Modifier.fillMaxHeight().width(TvRailWidth).padding(if (isTall) 14.dp else 5.dp)) {
         Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
-                .fillMaxHeight()
-                .width(width)
-                .background(if (isOpen) panel else Color.Transparent)
-                .onFocusChanged {
-                    isOpen = it.hasFocus
-                    onFocusChanged(it.hasFocus)
-                }
+                .fillMaxSize()
+                .clip(clawShape(26.dp, 8.dp))
+                .background(DialogSurface)
+                .background(Brush.verticalGradient(0f to AccentPurple.copy(alpha = 0.3f), 0.2f to Color.Transparent))
+                .onFocusChanged { onFocusChanged(it.hasFocus) }
                 .focusProperties {
                     onEnter = { entryFocus.tryFocus() }
                     onExit = {
@@ -515,25 +524,11 @@ fun TvNavigationRail(
                     }
                 }
                 .focusGroup()
-                .padding(
-                    start = if (isTall) 22.dp else 10.dp,
-                    end = if (isTall) 20.dp else 10.dp,
-                    top = if (isTall) 23.dp else 14.dp,
-                    bottom = 12.dp,
-                ),
+                .padding(horizontal = if (isTall) 7.dp else 4.dp, vertical = if (isTall) 10.dp else 6.dp),
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.padding(start = if (isTall) 7.dp else 1.dp),
-            ) {
-                StremioMark(modifier = Modifier.size(42.dp))
-                if (isOpen) {
-                    StremioName(fontSize = 14.sp)
-                }
-            }
-            Spacer(Modifier.height(if (isTall) 34.dp else 10.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(if (isTall) 11.dp else 2.dp)) {
+            StremioMark(modifier = Modifier.size(if (isTall) 46.dp else 34.dp))
+            Spacer(Modifier.height(if (isTall) 8.dp else 2.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(if (isTall) 3.dp else 0.dp)) {
                 TvMenuEntry.entries.filter { it != TvMenuEntry.Profile }.forEach { Entry(it) }
             }
             Spacer(Modifier.weight(1f))

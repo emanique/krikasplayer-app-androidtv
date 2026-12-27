@@ -41,6 +41,10 @@ import coil3.request.crossfade
 import com.stremio.mobile.data.model.CatalogItem
 import com.stremio.mobile.core.theme.CardFallback
 import com.stremio.mobile.core.theme.ScreenGutter
+import com.stremio.mobile.core.theme.DarkMutedText
+import com.stremio.mobile.core.theme.clawShape
+
+private val FeaturedHeight = 290.dp
 
 @Composable
 fun FeaturedHero(
@@ -79,7 +83,7 @@ fun FeaturedHeroPager(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(230.dp)
+            .height(FeaturedHeight)
     ) {
         HorizontalPager(
             state = pagerState,
@@ -91,27 +95,11 @@ fun FeaturedHeroPager(
             )
         }
 
-        Row(
-            Modifier
-                .height(20.dp)
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 14.dp),
-            horizontalArrangement = Arrangement.Center
-        ) {
-            repeat(items.size) { iteration ->
-                val isSelected = pagerState.currentPage == iteration
-                val width = animateDpAsState(targetValue = if (isSelected) 12.dp else 6.dp, label = "width")
-                val alpha = androidx.compose.animation.core.animateFloatAsState(targetValue = if (isSelected) 1f else 0.4f, label = "alpha")
-                Box(
-                    modifier = Modifier
-                        .padding(horizontal = 3.dp)
-                        .height(6.dp)
-                        .width(width.value)
-                        .clip(CircleShape)
-                        .background(Color.White.copy(alpha = alpha.value))
-                )
-            }
-        }
+        FeaturedLines(
+            count = items.size,
+            selected = pagerState.currentPage,
+            modifier = Modifier.align(Alignment.BottomStart).padding(start = ScreenGutter + 18.dp, bottom = 16.dp),
+        )
     }
 }
 
@@ -128,9 +116,9 @@ fun FeaturedHeroCard(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(230.dp)
+            .height(FeaturedHeight)
             .padding(start = ScreenGutter, end = ScreenGutter)
-            .clip(RoundedCornerShape(26.dp))
+            .clip(clawShape(34.dp, 10.dp))
             .background(CardFallback)
             .tvFocusMemory()
             .clickable { onClick(item) },
@@ -146,19 +134,7 @@ fun FeaturedHeroCard(
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop,
         )
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.horizontalGradient(
-                        colorStops = arrayOf(
-                            0.0f to Color(0xEE050515),
-                            0.52f to Color(0x88050515),
-                            1.0f to Color(0x22050515),
-                        ),
-                    ),
-                ),
-        )
+        // The lower part is a surface of the theme, where the text is.
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -166,8 +142,9 @@ fun FeaturedHeroCard(
                     Brush.verticalGradient(
                         colorStops = arrayOf(
                             0.0f to Color.Transparent,
-                            0.68f to Color.Transparent,
-                            1.0f to if (AppThemes.current.isLight) DarkBackground else StremioBackground,
+                            0.36f to Color.Transparent,
+                            0.74f to DarkBackground.copy(alpha = 0.92f),
+                            1.0f to DarkBackground,
                         ),
                     ),
                 ),
@@ -175,26 +152,31 @@ fun FeaturedHeroCard(
         Column(
             modifier = Modifier
                 .align(Alignment.BottomStart)
-                .padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+                .padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 34.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            GlassPill(text = "Featured now")
-            Text(
-                text = item.name,
-                color = Color.White,
-                fontSize = 28.sp,
-                lineHeight = 32.sp,
-                fontWeight = FontWeight.ExtraBold,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = listOfNotNull(item.releaseInfo, item.imdbRating?.let { "IMDb $it" })
-                    .joinToString("  "),
-                color = Color(0xFFE7E1FF),
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                PlayCircle(52.dp)
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    FeaturedLabel()
+                    Text(
+                        text = item.name,
+                        color = Color.White,
+                        fontSize = 24.sp,
+                        lineHeight = 28.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = listOfNotNull(item.releaseInfo, item.imdbRating?.let { "IMDb $it" })
+                            .joinToString("  "),
+                        color = DarkMutedText,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
         }
     }
 }

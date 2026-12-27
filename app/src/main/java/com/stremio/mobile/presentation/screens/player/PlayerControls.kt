@@ -91,6 +91,8 @@ import com.stremio.mobile.presentation.components.GlassLegibility
 import com.stremio.mobile.presentation.components.LocalGlassLegibility
 import com.stremio.mobile.presentation.components.StaticGlassCard
 import kotlin.math.abs
+import com.stremio.mobile.core.theme.AccentBrush
+import com.stremio.mobile.core.theme.OnAccent
 
 data class PlayerControlsState(
     val isPlaying: Boolean,
@@ -224,13 +226,12 @@ fun ClassicPlayerControls(
                         modifier = Modifier
                             .size(56.dp)
                             .clip(CircleShape)
-                            .background(Color(0x4D000000))
-                            .border(1.5.dp, Color(0x33FFFFFF), CircleShape)
+                            .background(AccentBrush)
                     ) {
                         Icon(
                             imageVector = if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
                             contentDescription = if (state.isPlaying) "Pause" else "Play",
-                            tint = Color.White,
+                            tint = OnAccent,
                             modifier = Modifier.size(30.dp)
                         )
                     }
@@ -282,12 +283,13 @@ fun ClassicPlayerControls(
                             modifier = Modifier
                                 .tvPlayTarget()
                                 .size(44.dp)
-                                .clip(RoundedCornerShape(12.dp))
+                                .clip(CircleShape)
+                                .background(AccentBrush)
                         ) {
                             Icon(
                                 imageVector = if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
                                 contentDescription = if (state.isPlaying) "Pause" else "Play",
-                                tint = Color.White,
+                                tint = OnAccent,
                                 modifier = Modifier.size(24.dp)
                             )
                         }
@@ -512,7 +514,7 @@ fun ModernPlayerControls(
                                 modifier = Modifier
                                     .matchParentSize()
                                     .clip(CircleShape)
-                                    .background(Color(0x16000000))
+                                    .background(AccentBrush)
                                     .tvPlayTarget()
                                     .clickable(onClick = {
                                         if (hapticsEnabled) {
@@ -528,7 +530,7 @@ fun ModernPlayerControls(
                                 Icon(
                                     imageVector = if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
                                     contentDescription = if (state.isPlaying) "Pause" else "Play",
-                                    tint = Color.White,
+                                    tint = OnAccent,
                                     modifier = Modifier.size(28.dp),
                                 )
                             }
@@ -943,7 +945,7 @@ private fun TimelineTrack(
         val centerY = size.height / 2
         // Modern "wave" gradient: a richer multi-stop sweep instead of a flat two-tone fill.
         val gradient = Brush.horizontalGradient(
-            colors = listOf(AccentPurple, Color(0xFFC084FC), Color(0xFFFF8A65))
+            colors = listOf(Color(0xFFFFA41B), Color(0xFFFF7A16), Color(0xFFF9571A))
         )
         
         // Background track
@@ -967,9 +969,9 @@ private fun TimelineTrack(
             drawRoundRect(
                 brush = Brush.horizontalGradient(
                     colors = listOf(
-                        AccentPurple.copy(alpha = 0.15f),
-                        Color(0xFFC084FC).copy(alpha = 0.15f),
-                        Color(0xFFFF8A65).copy(alpha = 0.15f),
+                        Color(0xFFFFA41B).copy(alpha = 0.15f),
+                        Color(0xFFFF7A16).copy(alpha = 0.15f),
+                        Color(0xFFF9571A).copy(alpha = 0.15f),
                     )
                 ),
                 topLeft = Offset(startX, centerY - glowHeight / 2),

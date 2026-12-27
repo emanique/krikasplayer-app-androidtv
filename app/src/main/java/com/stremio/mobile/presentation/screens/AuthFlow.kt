@@ -171,8 +171,8 @@ private fun IntroScreen(
             .background(
                 Brush.verticalGradient(
                     colorStops = arrayOf(
-                        0.0f to Color(0xFF7D58F4),
-                        0.18f to Color(0xFF403075),
+                        0.0f to Color(0xFFC2521A),
+                        0.18f to Color(0xFF5A2A1C),
                         0.42f to DarkBackground,
                         1.0f to DarkBackground,
                     ),
@@ -196,15 +196,15 @@ private fun IntroScreen(
             }
             Spacer(modifier = Modifier.height(68.dp))
             Text(
-                text = "Freedom to Stream",
+                text = "Your films, on every screen",
                 color = Color.White,
                 fontSize = 35.sp,
                 lineHeight = 40.sp,
                 fontWeight = FontWeight.Bold,
             )
             Text(
-                text = "All the video content you enjoy in one place",
-                color = Color(0xFFD7D0F0),
+                text = "What your home keeps and your add-ons bring, in one place",
+                color = DarkMutedText,
                 fontSize = 18.sp,
                 lineHeight = 24.sp,
             )
@@ -243,7 +243,7 @@ private fun IntroScreen(
             Text(
                 text = "Already have an account?",
                 modifier = Modifier.align(Alignment.CenterHorizontally),
-                color = Color(0xFF8E869F),
+                color = DarkMutedText,
                 fontSize = 18.sp,
             )
             ThemedTextButton(
@@ -494,7 +494,7 @@ private fun AuthTextField(
             focusedTextColor = Color.White,
             unfocusedTextColor = Color.White,
             focusedBorderColor = AccentPurple,
-            unfocusedBorderColor = Color(0xFF555160),
+            unfocusedBorderColor = Color(0xFF5E5058),
             focusedLabelColor = DarkMutedText,
             unfocusedLabelColor = DarkMutedText,
             cursorColor = AccentPurple,

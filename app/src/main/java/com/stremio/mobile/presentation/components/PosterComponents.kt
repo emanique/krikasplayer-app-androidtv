@@ -52,6 +52,10 @@ import com.stremio.mobile.core.theme.MutedText
 import com.stremio.mobile.core.theme.ScreenGutter
 import com.stremio.mobile.data.model.CatalogItem
 import com.stremio.mobile.data.model.CatalogShelf
+import com.stremio.mobile.core.theme.DarkMutedText
+import com.stremio.mobile.core.theme.DarkBackground
+import com.stremio.mobile.core.theme.PosterClaw
+import com.stremio.mobile.core.theme.AccentBrush
 
 enum class ShelfMode {
     Continue,
@@ -66,16 +70,17 @@ fun PosterShelf(
     onItemClick: (CatalogItem) -> Unit,
     onSeeAllClick: (() -> Unit)? = null,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(start = ScreenGutter, end = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            TitleMark(17.dp)
             Text(
                 text = shelf.title,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.padding(start = 9.dp).weight(1f),
                 color = TextPrimary,
                 fontSize = 18.sp,
                 lineHeight = 22.sp,
@@ -89,10 +94,10 @@ fun PosterShelf(
                     modifier = Modifier.clickable(onClick = onSeeAllClick)
                 ) {
                     Text(
-                        text = "SEE ALL",
+                        text = "See all",
                         color = MutedText,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
                     )
                     Icon(
                         imageVector = Icons.Outlined.ChevronRight,
@@ -108,7 +113,7 @@ fun PosterShelf(
 
         LazyRow(
             contentPadding = PaddingValues(start = ScreenGutter, end = ScreenGutter),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(11.dp),
         ) {
             when {
                 shelf.isLoading -> {
@@ -151,84 +156,98 @@ fun PosterTile(
         ChannelTile(item, onClick)
         return
     }
-    Box(
-        modifier = Modifier
-            .tvFocusScale()
-            .width(112.dp)
-            .aspectRatio(0.66f)
-            .clip(RoundedCornerShape(18.dp))
-            .background(CardFallback)
-            .tvFocusMemory()
-            .clickable(onClick = onClick),
+    Column(
+        modifier = Modifier.tvFocusScale().width(112.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        AsyncImage(
-            model = ImageRequest.Builder(LocalContext.current)
-                .data(item.poster)
-                .size(224, 340)
-                .memoryCachePolicy(CachePolicy.ENABLED)
-                .crossfade(true)
-                .build(),
-            contentDescription = item.name,
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop,
-        )
         Box(
             modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colorStops = arrayOf(
-                            0.0f to Color.Transparent,
-                            0.72f to Color.Transparent,
-                            1.0f to Color(0xAA000000),
+                .fillMaxWidth()
+                .aspectRatio(0.66f)
+                .clip(PosterClaw)
+                .background(CardFallback)
+                .tvFocusMemory()
+                .clickable(onClick = onClick),
+        ) {
+            AsyncImage(
+                model = ImageRequest.Builder(LocalContext.current)
+                    .data(item.poster)
+                    .size(224, 340)
+                    .memoryCachePolicy(CachePolicy.ENABLED)
+                    .crossfade(true)
+                    .build(),
+                contentDescription = item.name,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            colorStops = arrayOf(
+                                0.0f to Color.Transparent,
+                                0.72f to Color.Transparent,
+                                1.0f to Color(0xAA000000),
+                            ),
                         ),
                     ),
-                ),
-        )
+            )
 
-        when (mode) {
-            ShelfMode.Continue -> {
-                val progress = item.progress ?: progressFor(item.id)
-                val isCompleted = item.watched
+            when (mode) {
+                ShelfMode.Continue -> {
+                    val progress = item.progress ?: progressFor(item.id)
+                    val isCompleted = item.watched
 
-                if (isCompleted) {
-                    CircleBadge(
-                        imageVector = Icons.Outlined.Check,
+                    if (isCompleted) {
+                        CircleBadge(
+                            imageVector = Icons.Outlined.Check,
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .padding(8.dp),
+                        )
+                    }
+
+                    ProgressBar(
                         modifier = Modifier
-                            .align(Alignment.TopStart)
-                            .padding(8.dp),
+                            .align(Alignment.BottomCenter)
+                            .padding(horizontal = 3.dp, vertical = 4.dp),
+                        progress = progress,
                     )
                 }
 
-                ProgressBar(
+                ShelfMode.Movie -> {
+                    if (item.inCinema) {
+                        CinemaBadge(
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .padding(top = 8.dp),
+                        )
+                    }
+                }
+
+                ShelfMode.Series -> Unit
+            }
+
+            if (mode == ShelfMode.Continue && item.type == "series" && item.remainingEpisodes != null && item.remainingEpisodes > 0) {
+                AddBadge(
+                    text = "+${item.remainingEpisodes}",
                     modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(horizontal = 3.dp, vertical = 4.dp),
-                    progress = progress,
+                        .align(Alignment.TopEnd)
+                        .padding(top = 8.dp, end = 10.dp),
                 )
             }
-
-            ShelfMode.Movie -> {
-                if (item.inCinema) {
-                    CinemaBadge(
-                        modifier = Modifier
-                            .align(Alignment.TopCenter)
-                            .padding(top = 8.dp),
-                    )
-                }
-            }
-
-            ShelfMode.Series -> Unit
         }
-
-        if (mode == ShelfMode.Continue && item.type == "series" && item.remainingEpisodes != null && item.remainingEpisodes > 0) {
-            AddBadge(
-                text = "+${item.remainingEpisodes}",
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = 8.dp, end = 10.dp),
-            )
-        }
+        Text(
+            text = item.name,
+            color = TextPrimary,
+            fontSize = 12.sp,
+            lineHeight = 15.sp,
+            fontWeight = FontWeight.Medium,
+            minLines = 2,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -238,7 +257,7 @@ private fun PosterSkeleton() {
         modifier = Modifier
             .width(112.dp)
             .aspectRatio(0.66f)
-            .clip(RoundedCornerShape(18.dp))
+            .clip(PosterClaw)
             .background(
                 Brush.verticalGradient(
                     colors = listOf(SearchBackground, CardFallback),
@@ -303,7 +322,7 @@ private fun AddBadge(
                 .offset(x = (-2).dp, y = 2.dp)
                 .height(17.dp)
                 .clip(RoundedCornerShape(3.dp))
-                .background(Color(0xFFC0B5FA)) // slightly darker/saturated lavender card for stack effect
+                .background(Color(0xFFD9B79C)) // slightly darker/saturated card for stack effect
                 .padding(horizontal = 5.dp)
         ) {
             Text(
@@ -319,13 +338,13 @@ private fun AddBadge(
             modifier = Modifier
                 .height(17.dp)
                 .clip(RoundedCornerShape(3.dp))
-                .background(Color(0xDDEFEAFF))
+                .background(Color(0xEEFFF4E6))
                 .padding(horizontal = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = text,
-                color = AccentPurple,
+                color = DarkBackground,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
             )
@@ -338,7 +357,7 @@ private fun CinemaBadge(modifier: Modifier = Modifier) {
     Row(
         modifier = modifier
             .clip(RoundedCornerShape(4.dp))
-            .background(Color(0xCC202631))
+            .background(Color(0xCC17121C))
             .padding(horizontal = 6.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -346,12 +365,12 @@ private fun CinemaBadge(modifier: Modifier = Modifier) {
         Icon(
             imageVector = Icons.Outlined.Movie,
             contentDescription = null,
-            tint = Color(0xFFC9C8D8),
+            tint = DarkMutedText,
             modifier = Modifier.size(10.dp),
         )
         Text(
             text = "IN CINEMA",
-            color = Color(0xFFE8E6F0),
+            color = Color.White,
             fontSize = 8.sp,
             fontWeight = FontWeight.ExtraBold,
         )
@@ -368,13 +387,13 @@ private fun ProgressBar(
             .fillMaxWidth()
             .height(3.dp)
             .clip(RoundedCornerShape(8.dp))
-            .background(Color(0xFFE8E8EE)),
+            .background(Color(0x80000000)),
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth(progress)
                 .height(3.dp)
-                .background(AccentPurple),
+                .background(AccentBrush),
         )
     }
 }

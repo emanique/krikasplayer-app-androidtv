@@ -35,6 +35,7 @@ import com.stremio.mobile.presentation.components.ThemedTextButton
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
+import com.stremio.mobile.core.theme.DarkMutedText
 
 private const val POLL_INTERVAL_MS = 3_000L
 private const val CODE_LIFETIME_MS = 10 * 60_000L
@@ -76,7 +77,7 @@ fun TvLoginScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(Color(0xFF403075), DarkBackground)))
+            .background(Brush.verticalGradient(listOf(Color(0xFF5A2A1C), DarkBackground)))
             .padding(horizontal = 56.dp, vertical = 32.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -94,7 +95,7 @@ fun TvLoginScreen(
                 }
                 Text(
                     text = "On a phone or computer where you already use Stremio, scan the code or open this address and confirm:",
-                    color = Color(0xFFD7D0F0),
+                    color = DarkMutedText,
                     fontSize = 17.sp,
                     lineHeight = 24.sp,
                 )
@@ -106,7 +107,7 @@ fun TvLoginScreen(
                 )
                 Text(
                     text = if (isLoading) "Logging in..." else "This works for accounts created with Facebook too.",
-                    color = Color(0xFFD7D0F0),
+                    color = DarkMutedText,
                     fontSize = 14.sp,
                 )
                 if (error != null) {
@@ -124,7 +125,7 @@ fun TvLoginScreen(
             ) {
                 val qrCodeUrl = link?.qrCodeUrl
                 if (qrCodeUrl.isNullOrBlank() || isLoading) {
-                    CircularProgressIndicator(color = Color(0xFF403075))
+                    CircularProgressIndicator(color = Color(0xFFC2521A))
                 } else {
                     AsyncImage(model = qrCodeUrl, contentDescription = "Login code", modifier = Modifier.fillMaxSize())
                 }

@@ -42,6 +42,9 @@ import com.stremio.mobile.core.theme.GlassSurface
 import com.stremio.mobile.core.theme.MutedText
 import com.stremio.mobile.data.model.LIQUID_GLASS_RECOMMENDED_GLOBAL_ALPHA
 import com.stremio.mobile.data.model.LiquidGlassTuning
+import com.stremio.mobile.core.theme.AccentBrush
+import com.stremio.mobile.core.theme.ButtonShape
+import com.stremio.mobile.core.theme.clawShape
 
 // Global Theme and Haptic configurations
 data class GlobalUiTheme(
@@ -162,7 +165,7 @@ fun ThemedCard(
     } else {
         Card(
             modifier = modifier,
-            shape = RoundedCornerShape(cornerRadius),
+            shape = clawShape(cornerRadius, cornerRadius * 0.35f),
             colors = CardDefaults.cardColors(),
         ) {
             Box(
@@ -233,12 +236,16 @@ fun ThemedButton(
             content = content,
         )
     } else {
+        val isMain = enabled && containerColor == AccentPurple
         Button(
             onClick = combinedOnClick,
-            modifier = modifier.tvFocusOutline(),
+            modifier = modifier
+                .then(if (isMain) Modifier.background(AccentBrush, ButtonShape) else Modifier)
+                .tvFocusOutline(),
             enabled = enabled,
+            shape = ButtonShape,
             colors = ButtonDefaults.buttonColors(
-                containerColor = containerColor,
+                containerColor = if (isMain) Color.Transparent else containerColor,
                 contentColor = resolvedContentColor,
                 disabledContainerColor = GlassSurface,
                 disabledContentColor = MutedText,
@@ -307,6 +314,7 @@ fun ThemedTextButton(
             onClick = combinedOnClick,
             modifier = modifier.tvFocusOutline(),
             enabled = enabled,
+            shape = ButtonShape,
         ) {
             Text(text = text)
         }

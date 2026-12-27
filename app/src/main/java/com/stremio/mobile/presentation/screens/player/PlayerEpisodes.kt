@@ -233,7 +233,7 @@ private fun ListRow(
             )
             .padding(6.dp),
     ) {
-        content(if (isMarked) Color(0xFF141422) else Color.White)
+        content(if (isMarked) Color(0xFF231208) else Color.White)
     }
 }
 

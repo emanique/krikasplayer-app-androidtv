@@ -1,25 +1,25 @@
 <p align="center">
-  <img src=".github/readme/banner.png" alt="Stremio Native Android TV App" width="100%">
+  <img src=".github/readme/banner.png" alt="KriKas Player Android TV App" width="100%">
 </p>
 
 <p align="center">
-  <a href="https://github.com/emanique/stremio-native-app-androidtv/releases/latest"><img alt="Latest version" src="https://img.shields.io/github/v/release/emanique/stremio-native-app-androidtv?style=for-the-badge&label=version&color=be185d"></a>
+  <a href="https://github.com/emanique/krikasplayer-app-androidtv/releases/latest"><img alt="Latest version" src="https://img.shields.io/github/v/release/emanique/krikasplayer-app-androidtv?style=for-the-badge&label=version&color=be185d"></a>
   <img alt="Android TV 7.0+" src="https://img.shields.io/badge/Android_TV-7.0%2B-334155?style=for-the-badge&logo=android&logoColor=white">
   <img alt="Kotlin Jetpack Compose" src="https://img.shields.io/badge/Kotlin-Jetpack_Compose-334155?style=for-the-badge&logo=kotlin&logoColor=white">
   <img alt="Player ExoPlayer + MPV" src="https://img.shields.io/badge/Player-ExoPlayer_%2B_MPV-334155?style=for-the-badge">
 </p>
 
 <p align="center">
-  <a href="https://github.com/emanique/stremio-native-central-server">🟣 Central Server</a> ·
-  <a href="https://github.com/emanique/stremio-native-app-windows">🔵 Windows App</a> ·
-  <a href="https://github.com/emanique/stremio-native-app-android">🟢 Android App</a> ·
+  <a href="https://github.com/emanique/krikasplayer-central-server">🟣 Central Server</a> ·
+  <a href="https://github.com/emanique/krikasplayer-app-windows">🔵 Windows App</a> ·
+  <a href="https://github.com/emanique/krikasplayer-app-android">🟢 Android App</a> ·
   <b>🩷 Android TV App</b> ·
   <a href="https://github.com/emanique/stremio-native-local-server">🟠 Local Server</a>
 </p>
 
-**A native Stremio client for TVs and TV boxes**, in Kotlin and Jetpack Compose, with a streaming server written in Rust inside the app.
+**A native player for TVs and TV boxes, compatible with Stremio accounts and add-ons**, in Kotlin and Jetpack Compose, with a streaming server written in Rust inside the app.
 
-> **🇵🇹 Português:** app nativa para Android TV e boxes, com servidor próprio incluído. Também funciona com o servidor central na rede de casa: em Settings → Streaming Server, carregue em “Search for servers on the network”. Os addons dele (MyPlaylist, Central Subtitle e IPTV) instalam-se sozinhos.
+> **🇵🇹 Português:** app nativa para Android TV e boxes, compatível com contas e addons da Stremio, com servidor próprio incluído. Também funciona com o servidor central na rede de casa: em Settings → Streaming Server, carregue em “Search for servers on the network”. Os addons dele (MyPlaylist, Central Subtitle e IPTV) instalam-se sozinhos.
 
 ## ✨ Features
 
@@ -38,7 +38,7 @@
 
 ## 🧰 Add-ons that come with the server
 
-The central server brings its own Stremio add-ons. The apps and the web player ask it which ones it has and install them by themselves: there is no address to copy. They sit beside the add-ons of your account, which stay as they are.
+The central server brings its own add-ons, in the format of Stremio. The apps and the web player ask it which ones it has and install them by themselves: there is no address to copy. They sit beside the add-ons of your account, which stay as they are.
 
 | Add-on | What it gives you | Where it shows up |
 | --- | --- | --- |
@@ -60,9 +60,9 @@ No channels or lists are included: a new installation starts empty.
 
 </details>
 
-## 🧩 The Stremio Native ecosystem
+## 🧩 The KriKas Player ecosystem
 
-Five repositories, one system. Each app works alone with the server it has inside, or together with the central server of the house. The highlighted box is this repository.
+Five repositories, one system. The shared engine keeps its old name, Stremio Native Local Server. Each app works alone with the server it has inside, or together with the central server of the house. The highlighted box is this repository.
 
 ```mermaid
 flowchart TB
@@ -93,9 +93,9 @@ Solid lines are used while you watch; dotted lines are code shared when each pro
 
 | Repository | What it does |
 | --- | --- |
-| 🟣 [Central Server](https://github.com/emanique/stremio-native-central-server) | Keeps the films on one computer and serves them to the whole house, with a web player for any browser |
-| 🔵 [Windows App](https://github.com/emanique/stremio-native-app-windows) | Desktop app for Windows 10 and 11 |
-| 🟢 [Android App](https://github.com/emanique/stremio-native-app-android) | App for phones and tablets |
+| 🟣 [Central Server](https://github.com/emanique/krikasplayer-central-server) | Keeps the films on one computer and serves them to the whole house, with a web player for any browser |
+| 🔵 [Windows App](https://github.com/emanique/krikasplayer-app-windows) | Desktop app for Windows 10 and 11 |
+| 🟢 [Android App](https://github.com/emanique/krikasplayer-app-android) | App for phones and tablets |
 | 🩷 **Android TV App** (this one) | App for TVs and TV boxes, used with the remote control |
 | 🟠 [Local Server](https://github.com/emanique/stremio-native-local-server) | The streaming engine: inside the three apps, and the base of the central server |
 
@@ -117,7 +117,7 @@ Solid lines are used while you watch; dotted lines are code shared when each pro
 
 ## 🚀 Install
 
-1. On the TV, open the browser or an app such as Downloader and go to [the latest release](https://github.com/emanique/stremio-native-app-androidtv/releases/latest).
+1. On the TV, open the browser or an app such as Downloader and go to [the latest release](https://github.com/emanique/krikasplayer-app-androidtv/releases/latest).
 2. Get the APK for your device:
 
    | File | For |
@@ -131,11 +131,15 @@ Solid lines are used while you watch; dotted lines are code shared when each pro
 > [!NOTE]
 > The app looks for new versions in the releases of this repository, and Android asks you to confirm each one.
 
+## 🔁 Coming from Stremio Native
+
+KriKas Player is the new name of Stremio Native. The installed app offers this version as an update, and keeps the account and the settings.
+
 ## 🔗 Use it with the central server
 
 A new installation uses the server inside the app, so there is nothing to set up. To share one library between all your screens:
 
-1. Install the [Central Server](https://github.com/emanique/stremio-native-central-server) on a computer that stays on.
+1. Install the [Central Server](https://github.com/emanique/krikasplayer-central-server) on a computer that stays on.
 2. In the app, open **Settings → Streaming Server** and press **Search for servers on the network**, or type the address.
 3. Choose the server that was found. The one inside the app then stays off.
 
@@ -144,8 +148,8 @@ A new installation uses the server inside the app, so there is nothing to set up
 Needs JDK 21 and the Android SDK (platform 37, NDK 29.0.13846066).
 
 ```bash
-git clone --recurse-submodules https://github.com/emanique/stremio-native-app-androidtv
-cd stremio-native-app-androidtv
+git clone --recurse-submodules https://github.com/emanique/krikasplayer-app-androidtv
+cd krikasplayer-app-androidtv
 .github/scripts/get-server.sh
 ./gradlew :app:testDebugUnitTest :app:assembleDebug
 ```
@@ -154,7 +158,7 @@ cd stremio-native-app-androidtv
 
 | Path | |
 | --- | --- |
-| `app/` | The app, with the same code as the [Android App](https://github.com/emanique/stremio-native-app-android) |
+| `app/` | The app, with the same code as the [Android App](https://github.com/emanique/krikasplayer-app-android) |
 | `server.txt` | The version of the streaming server |
 | `streamio-core-kotlin/` | Kotlin bridge to the Stremio core (submodule) |
 | `third_party/mpv-android-lib/` | MPV for Android, see its LICENSE |
@@ -169,4 +173,4 @@ Based on [Stremio Mobile for Android](https://github.com/stremio-native/stremio-
 
 ---
 
-<p align="center"><sub>Community project, not affiliated with or endorsed by Stremio.</sub></p>
+<p align="center"><sub>Independent community project, compatible with Stremio but not affiliated with or endorsed by it. Stremio is a trademark of its owner.</sub></p>

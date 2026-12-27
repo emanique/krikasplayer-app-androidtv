@@ -31,7 +31,7 @@ data class AccountProfile(
 
     companion object {
         const val AVATAR_COUNT = 12
-        fun avatarUrl(index: Int) = "https://www.stremio.com/images/avatars/avatar-$index.png"
+        fun avatarUrl(index: Int) = "file:///android_asset/avatars/avatar-$index.png"
     }
 }
 

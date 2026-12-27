@@ -74,6 +74,10 @@ import com.stremio.mobile.data.model.MetaDetails
 import com.stremio.mobile.presentation.components.LocalGlobalUiTheme
 import com.stremio.mobile.presentation.components.drawBackdropSafe
 import com.stremio.mobile.presentation.components.rememberGlobalHapticFeedback
+import com.stremio.mobile.core.theme.ButtonShape
+import com.stremio.mobile.core.theme.AccentBrush
+import com.stremio.mobile.core.theme.OnAccent
+import com.stremio.mobile.core.theme.overlayTint
 
 @Composable
 fun DetailSheet(
@@ -91,7 +95,7 @@ fun DetailSheet(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 420.dp, max = maxSheetHeight)
-            .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
+            .clip(RoundedCornerShape(topStart = 34.dp, topEnd = 10.dp))
             .background(DialogSurface)
             .pointerInput(Unit) {
                 var dragAccumulator = 0f
@@ -117,7 +121,7 @@ fun DetailSheet(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(152.dp)
+                .height(200.dp)
                 .background(CardFallback),
         ) {
             if (details.item.isChannel && details.item.background == null) {
@@ -135,7 +139,7 @@ fun DetailSheet(
                     .fillMaxSize()
                     .background(
                         Brush.verticalGradient(
-                            colors = listOf(Color(0x66000000), DialogSurface),
+                            colors = listOf(Color.Transparent, DialogSurface),
                         ),
                     ),
             )
@@ -221,7 +225,7 @@ fun DetailSheet(
                         .weight(1f)
                         .height(52.dp),
                     enabled = !details.isLoading,
-                    tint = AccentGreen,
+                    tint = AccentPurple,
                 )
             }
         }
@@ -249,12 +253,8 @@ private fun DetailLiquidActionButton(
         animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 430f),
         label = "detailLiquidButtonScale",
     )
-    val shape = RoundedCornerShape(999.dp)
-    val contentColor = if (surface) {
-        Color(0xFF101018).copy(alpha = if (enabled) 0.92f else 0.42f)
-    } else {
-        Color.White.copy(alpha = if (enabled) 0.96f else 0.42f)
-    }
+    val shape = ButtonShape
+    val contentColor = (if (surface) TextPrimary else OnAccent).copy(alpha = if (enabled) 1f else 0.42f)
     val realGlass = enabled && backdrop != null && theme.style == "modern" && theme.glassEffectsMode != "static"
 
     Box(
@@ -301,31 +301,18 @@ private fun DetailLiquidActionButton(
                 } else {
                     Modifier
                         .clip(shape)
-                        .background(
-                            Brush.verticalGradient(
-                                colors = if (surface) {
-                                    listOf(
-                                        Color.White.copy(alpha = if (enabled) 0.78f else 0.14f),
-                                        Color.White.copy(alpha = if (enabled) 0.46f else 0.10f),
-                                    )
-                                } else {
-                                    listOf(
-                                        tint.copy(alpha = if (enabled) 0.78f else 0.12f),
-                                        tint.copy(alpha = if (enabled) 0.48f else 0.10f),
-                                    )
-                                },
-                            ),
+                        .then(
+                            when {
+                                surface -> Modifier.background(overlayTint(0.12f))
+                                enabled -> Modifier.background(AccentBrush)
+                                else -> Modifier.background(tint.copy(alpha = 0.12f))
+                            },
                         )
                 }
             )
             .border(
                 width = 0.8.dp,
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        Color.White.copy(alpha = if (enabled) 0.58f else 0.16f),
-                        Color.White.copy(alpha = if (enabled) 0.22f else 0.08f),
-                    ),
-                ),
+                color = overlayTint(if (surface) 0.16f else 0f),
                 shape = shape,
             )
             .clip(shape)

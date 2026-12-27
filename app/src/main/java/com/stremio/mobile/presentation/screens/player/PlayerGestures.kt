@@ -387,7 +387,7 @@ fun PlayerGestureOverlays(
                     )
                     Text(
                         text = (if (deltaMs >= 0) "+" else "-") + formatTime(abs(deltaMs)),
-                        color = Color(0xFFC084FC),
+                        color = Color(0xFFFFA41B),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
                     )
@@ -434,7 +434,7 @@ private fun VerticalGestureBar(
                     .fillMaxWidth()
                     .fillMaxHeight(progress.coerceIn(0f, 1f))
                     .background(
-                        Brush.verticalGradient(colors = listOf(Color(0xFF9E8CFE), AccentPurple))
+                        Brush.verticalGradient(colors = listOf(Color(0xFFFFA41B), AccentPurple))
                     )
             )
         }

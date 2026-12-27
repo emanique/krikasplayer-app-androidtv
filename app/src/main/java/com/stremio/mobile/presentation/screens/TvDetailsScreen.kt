@@ -86,10 +86,20 @@ import com.stremio.mobile.presentation.components.TvRailWidth
 import com.stremio.mobile.presentation.components.requestTvFocus
 import com.stremio.mobile.presentation.components.tvFocusMemory
 import com.stremio.mobile.presentation.state.StreamsUiState
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.graphics.Brush
+import com.stremio.mobile.core.theme.AppThemes
+import com.stremio.mobile.core.theme.OnAccent
+import com.stremio.mobile.core.theme.clawShape
+import com.stremio.mobile.core.theme.AccentBrush
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.ui.text.style.TextAlign
 
 /**
- * Details of a film or series on a television, with its episodes or streams in a row on the same
- * screen, as in the Stremio app for Android TV.
+ * Details of a film or series on a television: its episodes or streams in a panel at the left, and
+ * the film itself over its picture at the right.
  */
 @Composable
 internal fun TvDetailsScreen(
@@ -127,58 +137,88 @@ internal fun TvDetailsScreen(
             model = film.background ?: details?.item?.background,
             contentDescription = null,
             contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize().alpha(0.2f),
+            modifier = Modifier.align(Alignment.TopEnd).fillMaxWidth(0.7f).fillMaxHeight(0.86f),
         )
-        Column(
+        Box(
+            Modifier.fillMaxSize().background(
+                AppThemes.current.background.let { base ->
+                    Brush.horizontalGradient(0.3f to base, 0.6f to base.copy(alpha = 0.25f), 1f to Color.Transparent)
+                },
+            ),
+        )
+        Box(
+            Modifier.fillMaxSize().background(
+                AppThemes.current.background.let { base ->
+                    Brush.verticalGradient(0.2f to Color.Transparent, 0.62f to base.copy(alpha = 0.86f), 0.85f to base)
+                },
+            ),
+        )
+        Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(start = TvRailWidth, top = 47.dp, bottom = 32.dp)
+                .padding(start = TvRailWidth, top = 14.dp, bottom = 14.dp)
                 .focusRequester(contentFocus)
                 .focusRestorer(if (hasCards) firstCard else actions),
         ) {
-            TvDetailsHeader(
-                film = film,
-                description = when {
-                    streams.showingEpisodes -> focusedEpisode?.overview ?: details?.description ?: film.description
-                    else -> details?.description ?: film.description
-                },
-                episodeLabel = when {
-                    streams.showingEpisodes -> focusedEpisode?.tvLabel()
-                    else -> streams.selectedEpisodeLabel
-                },
-            )
-            when {
-                streams.showingEpisodes && hasCards ->
-                    TvEpisodes(streams, firstCard, onSelectSeason, onSelectEpisode) { focusedEpisode = it }
-                !streams.showingEpisodes && hasCards ->
-                    TvStreams(streams, preferredQuality, firstCard, onSelectProvider, onSelectSort, onSelectStream)
-                else -> Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    modifier = Modifier.padding(start = TvContentStart).height(180.dp),
-                ) {
-                    if (streams.isLoading || streams.isResuming) TvLoading()
-                    Text(
-                        text = when {
-                            streams.isResuming -> "Opening the last source…"
-                            streams.isLoading && streams.showingEpisodes -> "Loading episodes…"
-                            streams.isLoading -> "Finding streams across your addons…"
-                            else -> streams.error ?: "No streams found."
-                        },
-                        color = MutedText,
-                        fontSize = 15.sp,
-                    )
+            Column(
+                modifier = Modifier
+                    .width(372.dp)
+                    .fillMaxHeight()
+                    .clip(clawShape(30.dp, 9.dp))
+                    .background(DialogSurface.copy(alpha = 0.94f))
+                    .padding(top = 14.dp),
+            ) {
+                when {
+                    streams.showingEpisodes && hasCards ->
+                        TvEpisodes(streams, firstCard, onSelectSeason, onSelectEpisode) { focusedEpisode = it }
+                    !streams.showingEpisodes && hasCards ->
+                        TvStreams(streams, preferredQuality, firstCard, onSelectProvider, onSelectSort, onSelectStream)
+                    else -> Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+                        modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
+                    ) {
+                        if (streams.isLoading || streams.isResuming) TvLoading()
+                        Text(
+                            text = when {
+                                streams.isResuming -> "Opening the last source…"
+                                streams.isLoading && streams.showingEpisodes -> "Loading episodes…"
+                                streams.isLoading -> "Finding streams across your addons…"
+                                else -> streams.error ?: "No streams found."
+                            },
+                            color = MutedText,
+                            fontSize = 15.sp,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
                 }
             }
-            Spacer(Modifier.weight(1f))
-            TvActions(
-                details = details,
-                streams = streams,
-                onToggleLibrary = onToggleLibrary,
-                onToggleWatched = onToggleWatched,
-                onToggleRating = onToggleRating,
-                modifier = Modifier.padding(start = TvContentStart).focusRequester(actions).focusGroup(),
-            )
+            Column(
+                verticalArrangement = Arrangement.Bottom,
+                modifier = Modifier.weight(1f).fillMaxHeight().padding(start = 28.dp, end = 28.dp, bottom = 18.dp),
+            ) {
+                TvDetailsHeader(
+                    film = film,
+                    description = when {
+                        streams.showingEpisodes -> focusedEpisode?.overview ?: details?.description ?: film.description
+                        else -> details?.description ?: film.description
+                    },
+                    episodeLabel = when {
+                        streams.showingEpisodes -> focusedEpisode?.tvLabel()
+                        else -> streams.selectedEpisodeLabel
+                    },
+                )
+                // Room for the name of the button in focus.
+                Spacer(Modifier.height(46.dp))
+                TvActions(
+                    details = details,
+                    streams = streams,
+                    onToggleLibrary = onToggleLibrary,
+                    onToggleWatched = onToggleWatched,
+                    onToggleRating = onToggleRating,
+                    modifier = Modifier.focusRequester(actions).focusGroup(),
+                )
+            }
         }
     }
 }
@@ -191,7 +231,7 @@ private fun EpisodeOption.tvLabel(): String {
 @Composable
 private fun TvDetailsHeader(film: CatalogItem, description: String?, episodeLabel: String?) {
     var hasLogo by remember(film.id, film.logo) { mutableStateOf(film.logo != null) }
-    Column(modifier = Modifier.padding(start = TvContentStart).height(249.dp)) {
+    Column {
         if (hasLogo) {
             AsyncImage(
                 model = film.logo,
@@ -199,37 +239,37 @@ private fun TvDetailsHeader(film: CatalogItem, description: String?, episodeLabe
                 contentScale = ContentScale.Fit,
                 alignment = Alignment.CenterStart,
                 onError = { hasLogo = false },
-                modifier = Modifier.height(71.dp).widthIn(max = 340.dp),
+                modifier = Modifier.height(64.dp).widthIn(max = 300.dp),
             )
-            Spacer(Modifier.height(22.dp))
+            Spacer(Modifier.height(14.dp))
         }
         Text(
             text = film.name + film.releaseInfo?.takeIf { it.isNotBlank() && it != "Episode" }?.let { " ($it)" }.orEmpty(),
             color = TextPrimary,
-            fontSize = if (hasLogo) 26.sp else 36.sp,
-            lineHeight = if (hasLogo) 34.sp else 46.sp,
-            fontWeight = FontWeight.Medium,
-            maxLines = 1,
+            fontSize = if (hasLogo) 22.sp else 34.sp,
+            lineHeight = if (hasLogo) 28.sp else 40.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
         if (episodeLabel != null) {
             Text(
                 text = episodeLabel,
                 color = TextPrimary,
-                fontSize = 17.sp,
+                fontSize = 15.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 11.dp),
+                modifier = Modifier.padding(top = 8.dp),
             )
         }
         Text(
             text = description.orEmpty(),
             color = MutedText,
-            fontSize = 17.sp,
-            lineHeight = 21.sp,
-            maxLines = if (episodeLabel != null) 2 else 3,
+            fontSize = 15.sp,
+            lineHeight = 20.sp,
+            maxLines = 4,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 10.dp).widthIn(max = 830.dp),
+            modifier = Modifier.padding(top = 8.dp),
         )
     }
 }
@@ -262,38 +302,49 @@ private fun TvEpisodes(
             onSelect = { onSelectSeason(seasons[it]) },
         )
     }
-    LazyRow(
+    LazyColumn(
         state = listState,
-        modifier = Modifier.padding(top = if (seasons.size > 1) 25.dp else 0.dp).focusRestorer(firstCard),
-        contentPadding = PaddingValues(horizontal = TvContentStart, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(21.dp),
+        modifier = Modifier.padding(top = if (seasons.size > 1) 8.dp else 0.dp).focusRestorer(firstCard),
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         itemsIndexed(episodes, key = { _, episode -> episode.videoId }) { index, episode ->
             TvCard(
-                modifier = (if (index == start) Modifier.focusRequester(firstCard) else Modifier).size(261.dp, 147.dp),
+                modifier = (if (index == start) Modifier.focusRequester(firstCard) else Modifier).fillMaxWidth().height(84.dp),
                 onFocused = { if (it) onFocused(episode) },
                 onClick = { onSelectEpisode(episode) },
             ) {
-                AsyncImage(
-                    model = episode.thumbnail,
-                    contentDescription = episode.title,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize().background(CardFallback),
-                )
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(6.dp)
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(if (episode.isCurrent) AccentPurple else Color(0xB3000000))
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxSize().padding(end = 12.dp),
                 ) {
-                    if (episode.watched) {
-                        Icon(Icons.Outlined.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(12.dp))
+                    AsyncImage(
+                        model = episode.thumbnail,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.width(142.dp).fillMaxHeight().background(CardFallback),
+                    )
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(
+                            text = "E%02d".format(episode.episode),
+                            color = if (episode.isCurrent) AccentPurple else MutedText,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            text = episode.title,
+                            color = TextPrimary,
+                            fontSize = 14.sp,
+                            lineHeight = 17.sp,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
-                    Text(text = "E%02d".format(episode.episode), color = Color.White, fontSize = 13.sp)
+                    if (episode.watched) {
+                        Icon(Icons.Outlined.Check, contentDescription = null, tint = AccentPurple, modifier = Modifier.size(18.dp))
+                    }
                 }
             }
         }
@@ -334,16 +385,15 @@ private fun TvStreams(
             )
         },
     )
-    LazyRow(
-        modifier = Modifier.padding(top = 25.dp).focusRestorer(firstCard),
-        contentPadding = PaddingValues(horizontal = TvContentStart, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(21.dp),
+    LazyColumn(
+        modifier = Modifier.padding(top = 8.dp).focusRestorer(firstCard),
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         itemsIndexed(visible, key = { _, option -> option.key }) { index, option ->
             var isFocused by remember { mutableStateOf(false) }
             TvCard(
-                modifier = (if (index == 0) Modifier.focusRequester(firstCard) else Modifier).size(423.dp, 147.dp),
-                focusedScale = 1.1f,
+                modifier = (if (index == 0) Modifier.focusRequester(firstCard) else Modifier).fillMaxWidth().height(116.dp),
                 onFocused = { isFocused = it },
                 onClick = { if (!streams.isResolving) onSelect(option) },
             ) {
@@ -357,48 +407,45 @@ private fun TvStreams(
 private fun TvStreamCard(option: StreamOption, isFocused: Boolean) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-        modifier = Modifier.fillMaxSize().padding(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 8.dp),
     ) {
-        Column(modifier = Modifier.width(90.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(
-                text = option.addonTitle,
-                color = TextPrimary,
-                fontSize = 15.sp,
-                lineHeight = 18.sp,
-                fontWeight = FontWeight.Medium,
-                maxLines = 3,
+                text = listOfNotNull(option.addonTitle, option.quality?.uppercase()).joinToString("  "),
+                color = AccentPurple,
+                fontSize = 12.sp,
+                lineHeight = 15.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            option.quality?.let { Text(text = it.uppercase(), color = MutedText, fontSize = 12.sp) }
-        }
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             val text = (option.cleanDescription ?: option.description)?.takeIf { it.isNotBlank() } ?: option.name
             Text(
                 text = text,
                 color = TextPrimary,
-                fontSize = 15.sp,
-                lineHeight = 18.sp,
-                maxLines = 5,
+                fontSize = 13.sp,
+                lineHeight = 16.sp,
+                maxLines = 4,
                 overflow = TextOverflow.Ellipsis,
             )
             val facts = listOfNotNull(option.seeds?.let { "$it seeds" }, option.size, option.origin)
             if (facts.isNotEmpty()) {
-                Text(text = facts.joinToString("  "), color = MutedText, fontSize = 11.sp, maxLines = 1)
+                Text(text = facts.joinToString("  "), color = MutedText, fontSize = 11.sp, lineHeight = 13.sp, maxLines = 1)
             }
         }
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
-                .size(56.dp)
+                .size(40.dp)
                 .clip(CircleShape)
-                .background(if (isFocused) AccentGreen else Color.Transparent),
+                .then(if (isFocused) Modifier.background(AccentBrush) else Modifier),
         ) {
             Icon(
                 imageVector = Icons.Outlined.PlayArrow,
                 contentDescription = null,
-                tint = if (isFocused) Color.White else TextPrimary,
-                modifier = Modifier.size(30.dp),
+                tint = if (isFocused) OnAccent else TextPrimary,
+                modifier = Modifier.size(24.dp),
             )
         }
     }
@@ -414,7 +461,7 @@ private fun TvTabs(
     val selectedTab = remember { FocusRequester() }
     LazyRow(
         modifier = Modifier.focusRestorer(selectedTab),
-        contentPadding = PaddingValues(start = TvContentStart, end = TvContentStart),
+        contentPadding = PaddingValues(horizontal = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -427,12 +474,12 @@ private fun TvTabs(
                         scaleX = scale
                         scaleY = scale
                     }
-                    .clip(RoundedCornerShape(7.dp))
-                    .background(
+                    .clip(clawShape(11.dp, 4.dp))
+                    .then(
                         when {
-                            isFocused -> TextPrimary
-                            index == selected -> GlassSurface
-                            else -> Color.Transparent
+                            isFocused -> Modifier.background(AccentBrush)
+                            index == selected -> Modifier.background(GlassSurface)
+                            else -> Modifier
                         },
                     )
                     .tvFocusMemory()
@@ -446,11 +493,11 @@ private fun TvTabs(
                 Text(
                     text = labels[index],
                     color = when {
-                        isFocused -> DialogSurface
+                        isFocused -> OnAccent
                         index == selected -> TextPrimary
                         else -> MutedText
                     },
-                    fontSize = 17.sp,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.Medium,
                 )
             }
@@ -464,12 +511,11 @@ private fun TvCard(
     onFocused: (Boolean) -> Unit,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    focusedScale: Float = 1.14f,
     content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit,
 ) {
     var isFocused by remember { mutableStateOf(false) }
-    val scale by animateFloatAsState(if (isFocused) focusedScale else 1f, label = "tvCardScale")
-    val shape = RoundedCornerShape(10.dp)
+    val scale by animateFloatAsState(if (isFocused) 1.02f else 1f, label = "tvCardScale")
+    val shape = clawShape(16.dp, 6.dp)
     Box(
         modifier = Modifier
             .zIndex(if (isFocused) 1f else 0f)
@@ -487,7 +533,8 @@ private fun TvCard(
             }
             .clip(shape)
             .background(GlassSurface)
-            .background(if (isFocused) overlayTint(0.12f) else Color.Transparent),
+            .background(if (isFocused) overlayTint(0.12f) else Color.Transparent)
+            .border(3.dp, if (isFocused) AccentPurple else Color.Transparent, shape),
         content = content,
     )
 }
@@ -538,14 +585,13 @@ private fun TvActions(
 @Composable
 private fun TvAction(icon: ImageVector, label: String, isOn: Boolean = false, onClick: () -> Unit) {
     var isFocused by remember { mutableStateOf(false) }
-    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(59.dp)) {
+    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(54.dp)) {
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .fillMaxSize()
                 .clip(CircleShape)
-                .background(GlassSurface)
-                .background(if (isFocused) overlayTint(0.16f) else Color.Transparent)
+                .then(if (isFocused) Modifier.background(AccentBrush) else Modifier.background(GlassSurface))
                 .tvFocusMemory()
                 .onFocusChanged { isFocused = it.isFocused }
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick),
@@ -554,8 +600,8 @@ private fun TvAction(icon: ImageVector, label: String, isOn: Boolean = false, on
                 imageVector = icon,
                 contentDescription = label,
                 tint = when {
+                    isFocused -> OnAccent
                     isOn -> AccentPurple
-                    isFocused -> TextPrimary
                     else -> MutedText
                 },
                 modifier = Modifier.size(24.dp),
