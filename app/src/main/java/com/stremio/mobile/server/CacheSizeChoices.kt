@@ -1,5 +1,6 @@
 package com.stremio.mobile.server
 
+import com.stremio.mobile.core.tr
 import java.util.Locale
 
 /** The cache sizes offered for the server inside the device, in bytes. */
@@ -13,5 +14,5 @@ object CacheSizeChoices {
         (sizes + current).distinct().sorted().map { it to label(it) }
 
     private fun label(size: Double): String =
-        if (size == 0.0) "Disabled" else String.format(Locale.US, "%.1f", size / GB).removeSuffix(".0") + " GB"
+        if (size == 0.0) tr("Disabled") else String.format(Locale.US, "%.1f", size / GB).removeSuffix(".0") + " GB"
 }

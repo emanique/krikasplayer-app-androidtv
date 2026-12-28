@@ -1,5 +1,6 @@
 package com.stremio.mobile.presentation.screens
 
+import com.stremio.mobile.core.tr
 import com.stremio.mobile.presentation.components.tvTextFieldKeys
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -69,14 +70,14 @@ fun AccountProfilesScreen(state: AccountProfilesUiState, actions: AccountProfile
         modifier = Modifier.padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        SettingsHeader(title = "Profiles", onBack = onBack)
+        SettingsHeader(title = tr("Profiles"), onBack = onBack)
         Text(
-            "The profiles of your account, the same on every screen that uses this server. They share the add-ons; each one has its own library and progress.",
+            tr("The profiles of your account, the same on every screen that uses this server. They share the add-ons; each one has its own library and progress."),
             color = MutedText,
             fontSize = 12.sp,
         )
         state.error?.let { Text(it, color = Color(0xFFE57373), fontSize = 13.sp) }
-        if (state.isLoading) Text("Loading...", color = MutedText, fontSize = 13.sp)
+        if (state.isLoading) Text(tr("Loading..."), color = MutedText, fontSize = 13.sp)
 
         state.profiles.forEach { profile ->
             ThemedCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 16.dp) {
@@ -89,17 +90,17 @@ fun AccountProfilesScreen(state: AccountProfilesUiState, actions: AccountProfile
                         Column(modifier = Modifier.weight(1f)) {
                             Text(profile.name, color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                             val details = listOfNotNull(
-                                if (profile.isMaster) "Main profile" else null,
+                                if (profile.isMaster) tr("Main profile") else null,
                                 if (profile.hasPin) "PIN" else null,
                             )
                             if (details.isNotEmpty()) Text(details.joinToString(" · "), color = MutedText, fontSize = 12.sp)
                         }
-                        if (profile.isCurrent) Text("In use", color = AccentPurple, fontSize = 13.sp)
+                        if (profile.isCurrent) Text(tr("In use"), color = AccentPurple, fontSize = 13.sp)
                     }
                     Row {
-                        ThemedTextButton("Edit", { editing = profile }, enabled = !state.isLoading)
+                        ThemedTextButton(tr("Edit"), { editing = profile }, enabled = !state.isLoading)
                         if (!profile.isMaster && !profile.isCurrent) {
-                            ThemedTextButton("Delete", { deleting = profile }, enabled = !state.isLoading)
+                            ThemedTextButton(tr("Delete"), { deleting = profile }, enabled = !state.isLoading)
                         }
                     }
                 }
@@ -107,13 +108,13 @@ fun AccountProfilesScreen(state: AccountProfilesUiState, actions: AccountProfile
         }
         if (state.profiles.isNotEmpty()) {
             ThemedButton(
-                text = "Switch profile",
+                text = tr("Switch profile"),
                 onClick = actions.onOpenPicker,
                 enabled = !state.isLoading,
                 modifier = Modifier.fillMaxWidth(),
             )
             ThemedButton(
-                text = "New profile",
+                text = tr("New profile"),
                 onClick = { isCreating = true },
                 enabled = !state.isLoading,
                 modifier = Modifier.fillMaxWidth(),
@@ -131,8 +132,8 @@ fun AccountProfilesScreen(state: AccountProfilesUiState, actions: AccountProfile
             editing = null
         }
         ProfileDialog(
-            title = if (profile == null) "New profile" else "Edit profile",
-            confirm = "Save",
+            title = if (profile == null) tr("New profile") else tr("Edit profile"),
+            confirm = tr("Save"),
             isValid = name.isNotBlank(),
             onConfirm = {
                 close()
@@ -140,7 +141,7 @@ fun AccountProfilesScreen(state: AccountProfilesUiState, actions: AccountProfile
             },
             onDismiss = close,
         ) {
-            OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true, modifier = Modifier.tvTextFieldKeys().fillMaxWidth())
+            OutlinedTextField(name, { name = it }, label = { Text(tr("Name")) }, singleLine = true, modifier = Modifier.tvTextFieldKeys().fillMaxWidth())
             Row(
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -155,14 +156,14 @@ fun AccountProfilesScreen(state: AccountProfilesUiState, actions: AccountProfile
                     ) { ProfileImage(AccountProfile.avatarUrl(index), "", 48.dp) }
                 }
             }
-            PinField(pin, "PIN (optional)") { pin = it }
+            PinField(pin, tr("PIN (optional)")) { pin = it }
         }
     }
 
     deleting?.let { profile ->
         ProfileDialog(
-            title = "Delete ${profile.name}?",
-            confirm = "Delete",
+            title = tr("Delete %s?", profile.name),
+            confirm = tr("Delete"),
             isValid = true,
             onConfirm = {
                 deleting = null
@@ -171,7 +172,7 @@ fun AccountProfilesScreen(state: AccountProfilesUiState, actions: AccountProfile
             onDismiss = { deleting = null },
         ) {
             Text(
-                "The profile, its library and its progress are deleted from the account, on every device. The films in the server's cache are kept.",
+                tr("The profile, its library and its progress are deleted from the account, on every device. The films in the server's cache are kept."),
                 color = MutedText,
                 fontSize = 14.sp,
             )
@@ -193,7 +194,7 @@ internal fun ProfileDialog(
         title = { Text(title, color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold) },
         text = { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { content() } },
         confirmButton = { ThemedButton(text = confirm, onClick = onConfirm, enabled = isValid) },
-        dismissButton = { ThemedTextButton("Cancel", onDismiss) },
+        dismissButton = { ThemedTextButton(tr("Cancel"), onDismiss) },
         containerColor = DialogSurface,
     )
 }

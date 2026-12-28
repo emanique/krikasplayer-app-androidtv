@@ -1,5 +1,6 @@
 package com.stremio.mobile.server
 
+import com.stremio.mobile.core.tr
 import android.net.Uri
 import java.io.FileNotFoundException
 import java.io.IOException
@@ -74,7 +75,7 @@ class ServerAdminClient(val baseUrl: String) {
                 connection.doOutput = true
                 connection.setRequestProperty("Content-Type", contentType)
                 if (size >= 0) connection.setFixedLengthStreamingMode(size) else connection.setChunkedStreamingMode(0)
-                val input = open() ?: throw FileNotFoundException("The file could not be opened")
+                val input = open() ?: throw FileNotFoundException(tr("The file could not be opened"))
                 input.use { source ->
                     connection.outputStream.use { output ->
                         val buffer = ByteArray(256 * 1024)
@@ -93,7 +94,7 @@ class ServerAdminClient(val baseUrl: String) {
             val stream = if (code < 400) connection.inputStream else connection.errorStream
             val text = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
             when {
-                code == 404 && open == null && text.length > 200 -> throw IOException("not available on this server")
+                code == 404 && open == null && text.length > 200 -> throw IOException(tr("not available on this server"))
                 code >= 400 -> throw IOException(text.ifBlank { "HTTP $code" }.take(200))
             }
             text

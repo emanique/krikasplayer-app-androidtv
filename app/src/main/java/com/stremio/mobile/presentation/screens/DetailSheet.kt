@@ -1,5 +1,6 @@
 package com.stremio.mobile.presentation.screens
 
+import com.stremio.mobile.core.tr
 import com.stremio.mobile.presentation.components.ChannelPicture
 import com.stremio.mobile.presentation.components.tvInitialFocus
 import com.stremio.mobile.presentation.components.tvIndicationOr
@@ -145,7 +146,7 @@ fun DetailSheet(
             )
             Icon(
                 imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                contentDescription = "Back",
+                contentDescription = tr("Back"),
                 tint = Color.White,
                 modifier = Modifier
                     .padding(14.dp)
@@ -174,7 +175,7 @@ fun DetailSheet(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = listOfNotNull(details.year, details.runtime, details.item.imdbRating?.let { "IMDb $it" })
+                text = listOfNotNull(details.year?.let { tr(it) }, details.runtime, details.item.imdbRating?.let { "IMDb $it" })
                     .joinToString("  "),
                 color = MutedText,
                 fontSize = 13.sp,
@@ -185,7 +186,7 @@ fun DetailSheet(
                 Text(text = details.error, color = Color(0xFFFFC66D), fontSize = 13.sp)
             } else {
                 Text(
-                    text = details.description ?: "No summary available.",
+                    text = details.description ?: tr("No summary available."),
                     color = TextPrimary,
                     fontSize = 13.sp,
                     lineHeight = 18.sp,
@@ -207,7 +208,7 @@ fun DetailSheet(
                     .padding(top = 6.dp),
             ) {
                 DetailLiquidActionButton(
-                    label = if (inLibrary) "In Library" else "Add",
+                    label = if (inLibrary) tr("In Library") else tr("Add"),
                     imageVector = if (inLibrary) Icons.Outlined.Check else Icons.Outlined.Add,
                     onClick = onToggleLibrary,
                     modifier = Modifier
@@ -217,7 +218,7 @@ fun DetailSheet(
                     surface = true,
                 )
                 DetailLiquidActionButton(
-                    label = "Play",
+                    label = tr("Play"),
                     imageVector = Icons.Outlined.PlayArrow,
                     onClick = onOpenStreams,
                     modifier = Modifier

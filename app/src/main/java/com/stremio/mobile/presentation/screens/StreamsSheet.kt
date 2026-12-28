@@ -1,5 +1,6 @@
 package com.stremio.mobile.presentation.screens
 
+import com.stremio.mobile.core.tr
 import com.stremio.mobile.presentation.components.tvFocusMemory
 import com.stremio.mobile.presentation.components.tvSkipFocus
 import com.stremio.mobile.core.theme.CardFallback
@@ -93,7 +94,7 @@ fun StreamsSheet(
         ) {
             ThemedIconButton(
                 imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                contentDescription = "Back",
+                contentDescription = tr("Back"),
                 onClick = onBack,
                 modifier = Modifier
                     .tvSkipFocus()
@@ -102,7 +103,7 @@ fun StreamsSheet(
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = if (state.showingEpisodes) "Episodes" else "Streams",
+                    text = if (state.showingEpisodes) tr("Episodes") else tr("Streams"),
                     color = TextPrimary,
                     fontSize = 22.sp,
                     fontWeight = FontWeight.ExtraBold,
@@ -123,7 +124,7 @@ fun StreamsSheet(
                 }
                 state.releaseDateLabel?.takeIf { it.isNotBlank() }?.let { releaseDate ->
                     Text(
-                        text = "Released $releaseDate",
+                        text = tr("Released %s", releaseDate),
                         color = MutedText,
                         fontSize = 12.sp,
                         maxLines = 1,
@@ -165,7 +166,7 @@ fun StreamsSheet(
                     CircularProgressIndicator(color = AccentPurple, modifier = Modifier.size(36.dp))
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
-                        text = if (state.isSeries) "Loading episodes…" else "Finding streams across your addons…",
+                        text = if (state.isSeries) tr("Loading episodes…") else tr("Finding streams across your addons…"),
                         color = MutedText,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Medium
@@ -186,7 +187,7 @@ fun StreamsSheet(
                                 onClick = { onSelectSeason(season) },
                             ) {
                                 Text(
-                                    text = "Season $season",
+                                    text = tr("Season %s", season),
                                     color = if (selected) TextPrimary else MutedText,
                                     fontSize = 13.sp,
                                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
@@ -244,7 +245,7 @@ fun StreamsSheet(
                         CircularProgressIndicator(color = AccentPurple, modifier = Modifier.size(36.dp))
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(
-                            text = "Finding streams across your addons…",
+                            text = tr("Finding streams across your addons…"),
                             color = MutedText,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Medium
@@ -270,7 +271,7 @@ fun StreamsSheet(
                             if (providers.size > 1) {
                                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     item {
-                                        FilterChip(label = "All", selected = state.selectedProvider == null, onClick = { onSelectProvider(null) })
+                                        FilterChip(label = tr("All"), selected = state.selectedProvider == null, onClick = { onSelectProvider(null) })
                                     }
                                     items(providers) { provider ->
                                         FilterChip(label = provider, selected = state.selectedProvider == provider, onClick = { onSelectProvider(provider) })
@@ -280,7 +281,7 @@ fun StreamsSheet(
                             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 items(StreamSortCriterion.entries.toList()) { criterion ->
                                     FilterChip(
-                                        label = "Sort: ${criterion.label}",
+                                        label = tr("Sort: %s", tr(criterion.label)),
                                         selected = state.sortCriterion == criterion,
                                         onClick = { onSelectSortCriterion(criterion) },
                                     )
@@ -503,7 +504,7 @@ private fun StreamRow(
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.Person,
-                                contentDescription = "Seeds",
+                                contentDescription = tr("Seeds"),
                                 tint = Color(0xFF4CAF50), // Green for healthy seeds
                                 modifier = Modifier.size(12.dp)
                             )
@@ -522,7 +523,7 @@ private fun StreamRow(
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.Storage,
-                                contentDescription = "Size",
+                                contentDescription = tr("Size"),
                                 tint = MutedText,
                                 modifier = Modifier.size(12.dp)
                             )
@@ -541,7 +542,7 @@ private fun StreamRow(
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.Cloud,
-                                contentDescription = "Origin",
+                                contentDescription = tr("Origin"),
                                 tint = MutedText,
                                 modifier = Modifier.size(12.dp)
                             )

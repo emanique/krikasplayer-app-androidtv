@@ -35,6 +35,7 @@ class MainApplication : Application(), SingletonImageLoader.Factory {
             Timber.e(e, "Failed to set TMPDIR environment variable")
         }
         com.stremio.mobile.core.theme.AppThemes.load(this)
+        com.stremio.mobile.core.AppLanguage.load(this)
         ServerCertificates.install(this)
         container = AppContainer(this)
         val analyticsEnabled = container.authRepository.isAnalyticsEnabled()

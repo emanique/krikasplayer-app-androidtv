@@ -1,5 +1,6 @@
 package com.stremio.mobile.presentation.components
 
+import com.stremio.mobile.core.tr
 import com.stremio.mobile.core.theme.overlayTint
 import com.stremio.mobile.core.theme.TextPrimary
 import androidx.compose.foundation.Image
@@ -127,7 +128,7 @@ fun SectionTitle(title: String) {
 @Composable
 fun FeaturedLabel() {
     Text(
-        text = "Featured",
+        text = tr("Featured"),
         color = AccentPurple,
         fontSize = 12.sp,
         lineHeight = 15.sp,

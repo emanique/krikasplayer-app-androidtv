@@ -1,5 +1,6 @@
 package com.stremio.mobile.presentation.components
 
+import com.stremio.mobile.core.tr
 import com.stremio.mobile.core.theme.overlayTint
 import com.stremio.mobile.core.theme.TextPrimary
 import androidx.compose.foundation.background
@@ -108,12 +109,12 @@ fun AddonRow(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        if (addon.official) AddonBadge("Official")
-                        if (addon.protected) AddonBadge("Protected")
+                        if (addon.official) AddonBadge(tr("Official"))
+                        if (addon.protected) AddonBadge(tr("Protected"))
                     }
                 }
                 Text(
-                    text = addon.description ?: addon.version?.let { "v$it" } ?: "No description available",
+                    text = addon.description ?: addon.version?.let { "v$it" } ?: tr("No description available"),
                     color = MutedText,
                     fontSize = 12.sp,
                     lineHeight = 16.sp,
@@ -150,7 +151,7 @@ private fun AddonActionButton(
 ) {
     if (addon.installed) {
         ThemedButton(
-            text = if (addon.uninstallable) "Uninstall" else "Installed",
+            text = if (addon.uninstallable) tr("Uninstall") else tr("Installed"),
             onClick = onUninstall,
             enabled = addon.uninstallable,
             containerColor = overlayTint(0.15f),
@@ -160,7 +161,7 @@ private fun AddonActionButton(
         )
     } else {
         ThemedButton(
-            text = "Install",
+            text = tr("Install"),
             onClick = onInstall,
             enabled = addon.installable,
             containerColor = AccentPurple,

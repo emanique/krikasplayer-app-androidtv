@@ -1,5 +1,6 @@
 package com.stremio.mobile.presentation.screens
 
+import com.stremio.mobile.core.tr
 import com.stremio.mobile.server.ServerSelectionStore
 import android.os.StatFs
 import com.stremio.mobile.presentation.components.tvTextFieldKeys
@@ -90,9 +91,9 @@ fun ServerConfigScreen(serverUrl: String, onServerSettingsChanged: () -> Unit, o
         modifier = Modifier.padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        SettingsHeader(title = "Server Config", onBack = onBack)
+        SettingsHeader(title = tr("Server Config"), onBack = onBack)
         Text(serverUrl, color = MutedText, fontSize = 12.sp)
-        ChoiceRow(listOf("Dashboard", "Cache Config", "Server settings"), tab) { tab = it }
+        ChoiceRow(listOf(tr("Dashboard"), tr("Cache Config"), tr("Server settings")), tab) { tab = it }
         when (tab) {
             0 -> Dashboard(client, isLocal = serverUrl == ServerSelectionStore.LOCAL_URL)
             1 -> CacheConfig(client)
@@ -129,11 +130,11 @@ private fun Dashboard(client: ServerAdminClient, isLocal: Boolean) {
         }
     }
 
-    error?.let { ErrorText("The server did not answer: $it") }
+    error?.let { ErrorText(tr("The server did not answer: %s", it)) }
     val dash = dashboard
     val sys = system
     if (dash == null || sys == null) {
-        if (error == null) MutedLine("Loading...")
+        if (error == null) MutedLine(tr("Loading..."))
         return
     }
 
@@ -145,59 +146,59 @@ private fun Dashboard(client: ServerAdminClient, isLocal: Boolean) {
     val gpu = sys.optJSONObject("gpu")
     val last = history.last()
 
-    Section("Online · v${server.optString("version")} · ${uptime(server.optLong("uptimeSecs"))}") {
+    Section(tr("Online · v%s · %s", server.optString("version"), uptime(server.optLong("uptimeSecs")))) {
         // Android does not let apps read the processor load of the device.
         val threads = sys.optInt("cpuCount")
         ChartLine(
-            "CPU", if (threads > 0) "${last.cpu.roundToInt()}%" else "n/a",
+            "CPU", if (threads > 0) "${last.cpu.roundToInt()}%" else tr("n/a"),
             if (threads > 0) "$threads threads" else "",
             history.map { it.cpu }, 100f, Color(0xFF7B9CFF),
         )
         ChartLine(
-            "Memory", "${last.memory.roundToInt()}%",
-            "${bytes(sys.optDouble("memUsed"))} of ${bytes(sys.optDouble("memTotal"))}",
+            tr("Memory"), "${last.memory.roundToInt()}%",
+            tr("%s of %s", bytes(sys.optDouble("memUsed")), bytes(sys.optDouble("memTotal"))),
             history.map { it.memory }, 100f, Color(0xFF3CC47C),
         )
         ChartLine(
-            "GPU", last.gpu?.let { "${it.roundToInt()}%" } ?: "n/a",
-            gpu?.let { it.text("name") ?: "${it.optInt("freqMhz")} of ${it.optInt("maxMhz")} MHz" }.orEmpty() +
-                if (isLocal && last.gpu == null) " · this device does not let apps read the load" else "",
+            "GPU", last.gpu?.let { "${it.roundToInt()}%" } ?: tr("n/a"),
+            gpu?.let { it.text("name") ?: tr("%s of %s MHz", it.optInt("freqMhz"), it.optInt("maxMhz")) }.orEmpty() +
+                if (isLocal && last.gpu == null) tr(" · this device does not let apps read the load") else "",
             history.map { it.gpu ?: 0f }, 100f, Color(0xFFC77DFF),
         )
         ChartLine(
-            "Disk", disk?.let { "${bytes(it.optDouble("used"))} of ${bytes(it.optDouble("total"))}" } ?: "n/a",
-            disk?.let { "read ${speed(it.optDouble("readRate"))} · write ${speed(it.optDouble("writeRate"))}" }.orEmpty(),
+            tr("Disk"), disk?.let { tr("%s of %s", bytes(it.optDouble("used")), bytes(it.optDouble("total"))) } ?: tr("n/a"),
+            disk?.let { tr("read %s · write %s", speed(it.optDouble("readRate")), speed(it.optDouble("writeRate"))) }.orEmpty(),
             history.map { it.disk ?: 0f }, null, Color(0xFFE8C66A),
         )
         ChartLine(
-            "Temperature", last.temperature?.let { "${it.roundToInt()} °C" } ?: "n/a", "",
+            tr("Temperature"), last.temperature?.let { "${it.roundToInt()} °C" } ?: tr("n/a"), "",
             history.map { it.temperature ?: 0f }, 100f, Color(0xFFFF8A5C),
         )
     }
 
-    Section("Server") {
+    Section(tr("Server")) {
         val limit = cache.optDouble("limit", 0.0)
-        InfoLine("Cache", "${bytes(cache.optDouble("used", 0.0))} of ${if (limit > 0) bytes(limit) else "no limit"}")
-        InfoLine("Films in the cache", "${cache.optInt("count")} (${cache.optInt("pinned")} pinned)")
-        InfoLine("Subtitles kept", "${cache.optInt("subtitles")}")
-        InfoLine("Network", "↓ ${speed(network.optDouble("downloadSpeed", 0.0))} · ↑ ${speed(network.optDouble("uploadSpeed", 0.0))} · ${network.optInt("peers")} peers")
-        InfoLine("Hardware encoders", transcoding.array("encoders").strings().joinToString().ifEmpty { "none" })
-        InfoLine("HLS sessions", "${transcoding.optInt("hlsSessions")}")
-        InfoLine("Maximum connections", "${server.optInt("maxConnections")}")
-        InfoLine("Server memory", bytes(server.optDouble("rssBytes", 0.0)))
-        InfoLine("Network interfaces", server.array("interfaces").strings().joinToString())
-        InfoLine("Web player proxy", if (server.optBoolean("proxyStreams")) "On" else "Off")
+        InfoLine(tr("Cache"), tr("%s of %s", bytes(cache.optDouble("used", 0.0)), if (limit > 0) bytes(limit) else tr("no limit")))
+        InfoLine(tr("Films in the cache"), tr("%s (%s pinned)", cache.optInt("count"), cache.optInt("pinned")))
+        InfoLine(tr("Subtitles kept"), "${cache.optInt("subtitles")}")
+        InfoLine(tr("Network"), tr("↓ %s · ↑ %s · %s peers", speed(network.optDouble("downloadSpeed", 0.0)), speed(network.optDouble("uploadSpeed", 0.0)), network.optInt("peers")))
+        InfoLine(tr("Hardware encoders"), transcoding.array("encoders").strings().joinToString().ifEmpty { tr("none") })
+        InfoLine(tr("HLS sessions"), "${transcoding.optInt("hlsSessions")}")
+        InfoLine(tr("Maximum connections"), "${server.optInt("maxConnections")}")
+        InfoLine(tr("Server memory"), bytes(server.optDouble("rssBytes", 0.0)))
+        InfoLine(tr("Network interfaces"), server.array("interfaces").strings().joinToString())
+        InfoLine(tr("Web player proxy"), if (server.optBoolean("proxyStreams")) tr("On") else tr("Off"))
     }
 
-    Section("Active torrents") {
+    Section(tr("Active torrents")) {
         val playing = dash.array("playing").strings().map { it.lowercase() }
         val torrents = dash.array("torrents").objects()
-        if (torrents.isEmpty()) MutedLine("Nothing is downloading or playing now.")
+        if (torrents.isEmpty()) MutedLine(tr("Nothing is downloading or playing now."))
         torrents.forEach { torrent ->
             val title = torrent.text("title") ?: torrent.text("name") ?: torrent.optString("infoHash")
             val isPlaying = torrent.optString("infoHash").lowercase() in playing
             InfoLine(
-                if (isPlaying) "Playing · $title" else title,
+                if (isPlaying) tr("Playing · %s", title) else title,
                 "${(torrent.optDouble("progress", 0.0) * 100).roundToInt()}% · ↓ ${speed(torrent.optDouble("downloadSpeed", 0.0))} · ${torrent.optInt("peers")} peers",
             )
         }
@@ -286,18 +287,18 @@ private fun CacheConfig(client: ServerAdminClient) {
         }
     }
 
-    loadError?.let { ErrorText("The server did not answer: $it") }
+    loadError?.let { ErrorText(tr("The server did not answer: %s", it)) }
     actionError?.let { ErrorText(it) }
     val list = cache
     if (list == null) {
-        if (loadError == null) MutedLine("Loading...")
+        if (loadError == null) MutedLine(tr("Loading..."))
         return
     }
 
-    Section("Cache") {
+    Section(tr("Cache")) {
         val used = list.optDouble("used", 0.0)
         val limit = list.optDouble("limit", 0.0)
-        InfoLine("In use", if (limit > 0) "${bytes(used)} of ${bytes(limit)}" else bytes(used))
+        InfoLine(tr("In use"), if (limit > 0) tr("%s of %s", bytes(used), bytes(limit)) else bytes(used))
         if (limit > 0) {
             LinearProgressIndicator(
                 progress = { (used / limit).toFloat().coerceIn(0f, 1f) },
@@ -306,13 +307,13 @@ private fun CacheConfig(client: ServerAdminClient) {
                 trackColor = overlayTint(0.12f),
             )
         }
-        InfoLine("Pinned", bytes(list.optDouble("pinnedBytes", 0.0)))
-        MutedLine("Automatic cleanup: films unused for 30 days, then the oldest over the limit. Pinned films and films being watched are kept.")
+        InfoLine(tr("Pinned"), bytes(list.optDouble("pinnedBytes", 0.0)))
+        MutedLine(tr("Automatic cleanup: films unused for 30 days, then the oldest over the limit. Pinned films and films being watched are kept."))
     }
 
     UploadFilm(client) { revision++ }
 
-    ChoiceRow(listOf("All", "Pinned", "Downloading", "Complete"), filter) { filter = it }
+    ChoiceRow(listOf(tr("All"), tr("Pinned"), tr("Downloading"), tr("Complete")), filter) { filter = it }
     val items = list.array("items").objects().filter {
         when (filter) {
             1 -> it.optBoolean("pinned")
@@ -321,7 +322,7 @@ private fun CacheConfig(client: ServerAdminClient) {
             else -> true
         }
     }
-    if (items.isEmpty()) MutedLine("No torrents here.")
+    if (items.isEmpty()) MutedLine(tr("No torrents here."))
     items.forEach { item ->
         val hash = item.optString("infoHash")
         val title = item.text("title") ?: item.optString("name")
@@ -334,28 +335,28 @@ private fun CacheConfig(client: ServerAdminClient) {
                 listOf(
                     bytes(item.optDouble("size", 0.0)),
                     if (state == "complete") "complete" else "$state ${(item.optDouble("progress", 0.0) * 100).roundToInt()}%",
-                    "${item.optInt("subtitles")} subtitles",
+                    tr("%s subtitles", item.optInt("subtitles")),
                     ago(item.text("lastActivity")),
                 ).filter { it.isNotEmpty() }.joinToString(" · "),
             )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                ThemedTextButton(if (openHash == hash) "Close" else "Files", { openHash = if (openHash == hash) null else hash })
-                ThemedTextButton(if (pinned) "Unpin" else "Pin", { run { client.act(hash, "pin?on=${if (pinned) 0 else 1}") } })
+                ThemedTextButton(if (openHash == hash) tr("Close") else tr("Files"), { openHash = if (openHash == hash) null else hash })
+                ThemedTextButton(if (pinned) tr("Unpin") else tr("Pin"), { run { client.act(hash, "pin?on=${if (pinned) 0 else 1}") } })
                 if (state != "complete") {
                     val downloading = state == "downloading"
                     ThemedTextButton(
-                        if (downloading) "Stop" else "Resume",
+                        if (downloading) tr("Stop") else tr("Resume"),
                         { run { client.act(hash, if (downloading) "stop" else "resume") } },
                         enabled = !playing,
                     )
                 }
                 if (state == "complete") SubtitleButton(client, item.optJSONObject("central"), hash, null, ::run)
                 ThemedTextButton(
-                    if (playing) "Playing" else "Delete",
+                    if (playing) tr("Playing") else tr("Delete"),
                     {
                         pendingDelete = PendingDelete(
                             title,
-                            "The torrent, its files and the subtitles saved with it are removed from the server. The film leaves MyPlaylist for every account.",
+                            tr("The torrent, its files and the subtitles saved with it are removed from the server. The film leaves MyPlaylist for every account."),
                         ) { client.act(hash, "delete") }
                     },
                     enabled = !playing,
@@ -377,11 +378,11 @@ private fun CacheConfig(client: ServerAdminClient) {
     pendingDelete?.let { pending ->
         AlertDialog(
             onDismissRequest = { pendingDelete = null },
-            title = { Text("Delete from the server?", color = TextPrimary, fontSize = 18.sp) },
+            title = { Text(tr("Delete from the server?"), color = TextPrimary, fontSize = 18.sp) },
             text = { Text("${pending.title}\n\n${pending.message}", color = MutedText, fontSize = 14.sp) },
             confirmButton = {
                 ThemedButton(
-                    text = "Delete",
+                    text = tr("Delete"),
                     onClick = {
                         pendingDelete = null
                         run(pending.run)
@@ -390,7 +391,7 @@ private fun CacheConfig(client: ServerAdminClient) {
                     contentColor = Color.White,
                 )
             },
-            dismissButton = { ThemedTextButton("Cancel", { pendingDelete = null }) },
+            dismissButton = { ThemedTextButton(tr("Cancel"), { pendingDelete = null }) },
             containerColor = DialogSurface,
         )
     }
@@ -427,14 +428,14 @@ private fun FilmFiles(
     error?.let { ErrorText(it) }
     val content = files
     if (content == null) {
-        if (error == null) MutedLine("Loading...")
+        if (error == null) MutedLine(tr("Loading..."))
         return
     }
     content.array("files").objects().forEach { file ->
         val present = file.optBoolean("present")
         FileLine(file.optString("path"), bytes(file.optDouble("size", 0.0))) {
             ThemedTextButton(
-                if (present) "Download" else "Not on disk",
+                if (present) tr("Download") else tr("Not on disk"),
                 { onOpen(client.fileUrl(hash, file.optInt("idx"))) },
                 enabled = present,
             )
@@ -442,14 +443,14 @@ private fun FilmFiles(
         }
     }
     val subtitles = content.array("subtitles").objects()
-    if (subtitles.isEmpty()) MutedLine("No subtitles kept for this film.")
+    if (subtitles.isEmpty()) MutedLine(tr("No subtitles kept for this film."))
     subtitles.forEach { subtitle ->
         val path = subtitle.optString("path")
         val name = subtitle.optString("name")
-        FileLine(name, "Subtitle · ${(subtitle.optDouble("size", 0.0) / 1024).roundToInt().coerceAtLeast(1)} KB") {
-            ThemedTextButton("Download", { onOpen(client.subtitleUrl(hash, path)) })
-            ThemedTextButton("Delete", {
-                onDelete(PendingDelete(name, "This subtitle is removed from the server for every account.") {
+        FileLine(name, tr("Subtitle · %s KB", (subtitle.optDouble("size", 0.0) / 1024).roundToInt().coerceAtLeast(1))) {
+            ThemedTextButton(tr("Download"), { onOpen(client.subtitleUrl(hash, path)) })
+            ThemedTextButton(tr("Delete"), {
+                onDelete(PendingDelete(name, tr("This subtitle is removed from the server for every account.")) {
                     client.deleteSubtitle(hash, path)
                 })
             })
@@ -457,7 +458,7 @@ private fun FilmFiles(
     }
     central?.let { centralText(it) }?.let { FileLine("Central Subtitle", it) {} }
     ThemedButton(
-        text = "Send subtitles",
+        text = tr("Send subtitles"),
         onClick = { picker.launch(arrayOf("*/*")) },
         modifier = Modifier.fillMaxWidth(),
         containerColor = overlayTint(0.1f),
@@ -477,34 +478,34 @@ private fun SubtitleButton(
     val file = fileIndex?.let { "?idx=$it" }.orEmpty()
     val make = { onRun { client.act(hash, "central/generate$file") } }
     when (status.optString("state")) {
-        "running" -> ThemedTextButton("Making ${status.optInt("progress")}%", {}, enabled = false)
-        "queued" -> ThemedTextButton("Cancel subtitle", { onRun { client.act(hash, "central/delete$file") } })
+        "running" -> ThemedTextButton(tr("Making %s%", status.optInt("progress")), {}, enabled = false)
+        "queued" -> ThemedTextButton(tr("Cancel subtitle"), { onRun { client.act(hash, "central/delete$file") } })
         "done" -> if (fileIndex == null) {
-            ThemedTextButton("Subtitle ready", {}, enabled = false)
+            ThemedTextButton(tr("Subtitle ready"), {}, enabled = false)
         } else {
-            ThemedTextButton("Make again", make)
+            ThemedTextButton(tr("Make again"), make)
         }
-        "failed" -> ThemedTextButton("Try again", make)
-        else -> ThemedTextButton("Make subtitle", make)
+        "failed" -> ThemedTextButton(tr("Try again"), make)
+        else -> ThemedTextButton(tr("Make subtitle"), make)
     }
 }
 
 /** What the server is doing. Null when there is nothing to tell. */
 private fun centralText(status: JSONObject): String? {
-    if (!status.optBoolean("available")) return "Whisper is not installed on this server."
+    if (!status.optBoolean("available")) return tr("Whisper is not installed on this server.")
     val language = status.text("language")?.uppercase()
     return when (status.optString("state")) {
-        "queued" -> "Waiting in line (one film at a time)."
+        "queued" -> tr("Waiting in line (one film at a time).")
         "running" -> {
             val stage = when (val name = status.optString("stage")) {
-                "audio" -> "extracting the audio"
-                "transcribe" -> "transcribing the audio"
-                "translate" -> "translating to Portuguese"
+                "audio" -> tr("extracting the audio")
+                "transcribe" -> tr("transcribing the audio")
+                "translate" -> tr("translating to Portuguese")
                 else -> name
             }
-            "Making it: $stage ${status.optInt("progress")}%" + (language?.let { " · film in $it" } ?: "")
+            tr("Making it: %s %s%", stage, status.optInt("progress")) + (language?.let { tr(" · film in %s", it) } ?: "")
         }
-        "failed" -> "Failed: ${status.text("error") ?: "unknown error"}"
+        "failed" -> tr("Failed: %s", status.text("error") ?: tr("unknown error"))
         else -> null
     }
 }
@@ -524,20 +525,20 @@ private fun UploadFilm(client: ServerAdminClient, onDone: () -> Unit) {
         if (uris.isNotEmpty()) subtitles = uris
     }
 
-    Section("Send a film to the server") {
+    Section(tr("Send a film to the server")) {
         val chosen = film
         MutedLine(
             chosen?.let { fileInfo(context, it).let { info -> "${info.name} · ${bytes(info.size.toDouble())}" } }
-                ?: "It goes into the cache and into MyPlaylist for every account.",
+                ?: tr("It goes into the cache and into MyPlaylist for every account."),
         )
-        if (subtitles.isNotEmpty()) MutedLine("With ${subtitles.size} subtitle(s)")
+        if (subtitles.isNotEmpty()) MutedLine(tr("With %s subtitle(s)", subtitles.size))
         status?.let { MutedLine(it) }
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            ThemedTextButton("Choose film", { filmPicker.launch(arrayOf("video/*", "application/octet-stream")) }, enabled = !sending)
-            ThemedTextButton("Subtitles", { subtitlePicker.launch(arrayOf("*/*")) }, enabled = !sending)
+            ThemedTextButton(tr("Choose film"), { filmPicker.launch(arrayOf("video/*", "application/octet-stream")) }, enabled = !sending)
+            ThemedTextButton(tr("Subtitles"), { subtitlePicker.launch(arrayOf("*/*")) }, enabled = !sending)
         }
         ThemedButton(
-            text = "Send",
+            text = tr("Send"),
             enabled = chosen != null && !sending,
             modifier = Modifier.fillMaxWidth(),
             onClick = {
@@ -555,7 +556,7 @@ private fun UploadFilm(client: ServerAdminClient, onDone: () -> Unit) {
                                 val percent = if (info.size > 0) sent * 100 / info.size else 0
                                 if (percent != shownPercent) {
                                     shownPercent = percent
-                                    status = if (percent < 100) "Sending: $percent%" else "Creating the torrent on the server..."
+                                    status = if (percent < 100) tr("Sending: %s%", percent) else tr("Creating the torrent on the server...")
                                 }
                             },
                         )
@@ -563,7 +564,7 @@ private fun UploadFilm(client: ServerAdminClient, onDone: () -> Unit) {
                         film = null
                         subtitles = emptyList()
                     }
-                    status = error?.let { "Not sent: $it" } ?: "Sent."
+                    status = error?.let { tr("Not sent: %s", it) } ?: tr("Sent.")
                     sending = false
                     onDone()
                 }
@@ -607,7 +608,7 @@ private fun ServerSettings(client: ServerAdminClient, onChanged: () -> Unit) {
     var status by remember(client) { mutableStateOf<String?>(null) }
 
     LaunchedEffect(client) {
-        status = attempt { values = client.settings() }?.let { "The server did not answer: $it" }
+        status = attempt { values = client.settings() }?.let { tr("The server did not answer: %s", it) }
         attempt { encoders = client.deviceInfo().array("availableHardwareAccelerations").strings() }
     }
 
@@ -617,7 +618,7 @@ private fun ServerSettings(client: ServerAdminClient, onChanged: () -> Unit) {
                 client.saveSetting(field.key, value)
                 values = client.settings()
             }
-            status = if (error == null) "${field.label}: gravado no servidor." else "${field.label}: $error"
+            status = if (error == null) tr("%s: saved on the server.", field.label) else "${field.label}: $error"
             onChanged()
         }
     }
@@ -625,7 +626,7 @@ private fun ServerSettings(client: ServerAdminClient, onChanged: () -> Unit) {
     status?.let { Text(it, color = AccentPurple, fontSize = 13.sp) }
     val current = values
     if (current == null) {
-        if (status == null) MutedLine("Loading...")
+        if (status == null) MutedLine(tr("Loading..."))
         return
     }
     SERVER_SETTINGS.forEach { section ->
@@ -642,7 +643,7 @@ private fun SettingRow(field: ServerSettingField, value: Any?, encoders: List<St
         SettingKind.BOOL -> SettingsToggleRow(field.title, value == true, onSave, field.description)
         SettingKind.SELECT -> {
             val options = if (field.key == "transcodeProfile") {
-                listOf<Pair<Any?, String>>(null to "Automático") +
+                listOf<Pair<Any?, String>>(null to tr("Automatic")) +
                     encoders.map { it to it.uppercase() } + ("none" to "Software (CPU)")
             } else {
                 field.options
@@ -673,7 +674,7 @@ private fun SettingRow(field: ServerSettingField, value: Any?, encoders: List<St
             )
             if (draft != saved) {
                 ThemedButton(
-                    text = "Gravar",
+                    text = tr("Save"),
                     onClick = { onSave(parsed) },
                     enabled = parsed != null,
                     modifier = Modifier.fillMaxWidth(),
@@ -798,10 +799,10 @@ private fun ago(timestamp: String?): String {
     val time = runCatching { OffsetDateTime.parse(timestamp) }.getOrNull() ?: return ""
     val minutes = Duration.between(time, OffsetDateTime.now()).toMinutes()
     return when {
-        minutes < 1 -> "used now"
-        minutes < 60 -> "used $minutes min ago"
-        minutes < 48 * 60 -> "used ${minutes / 60} h ago"
-        else -> "used ${minutes / (24 * 60)} days ago"
+        minutes < 1 -> tr("used now")
+        minutes < 60 -> tr("used %s min ago", minutes)
+        minutes < 48 * 60 -> tr("used %s h ago", minutes / 60)
+        else -> tr("used %s days ago", minutes / (24 * 60))
     }
 }
 

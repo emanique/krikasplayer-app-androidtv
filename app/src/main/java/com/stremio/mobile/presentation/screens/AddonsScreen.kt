@@ -1,5 +1,6 @@
 package com.stremio.mobile.presentation.screens
 
+import com.stremio.mobile.core.tr
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.runtime.remember
@@ -66,7 +67,7 @@ fun AddonsScreen(
             state.isLoading -> LoadingRow()
             state.error != null -> EmptyState(state.error)
             state.items.isEmpty() -> EmptyState(
-                if (state.isBrowsingRemote) "No addons found in this catalog." else "No addons installed."
+                if (state.isBrowsingRemote) tr("No addons found in this catalog.") else tr("No addons installed.")
             )
             else -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 state.items.forEach { addon ->
@@ -99,7 +100,7 @@ fun AddonsHeaderAndControls(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        SettingsHeader(title = "Addons", onBack = onBack, focusBelow = urlFocus)
+        SettingsHeader(title = tr("Addons"), onBack = onBack, focusBelow = urlFocus)
 
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(
@@ -113,7 +114,7 @@ fun AddonsHeaderAndControls(
                     modifier = Modifier.focusRequester(urlFocus).tvTextFieldKeys().weight(1f),
                     placeholder = {
                         Text(
-                            text = "Paste addon manifest URL...",
+                            text = tr("Paste addon manifest URL..."),
                             color = MutedText,
                             fontSize = 13.sp,
                             maxLines = 1,
@@ -133,7 +134,7 @@ fun AddonsHeaderAndControls(
                     ),
                 )
                 ThemedButton(
-                    text = "Add",
+                    text = tr("Add"),
                     onClick = {
                         if (onInstallByUrl(urlInput)) urlInput = "" else urlError = true
                     },
@@ -142,7 +143,7 @@ fun AddonsHeaderAndControls(
             }
             if (urlError) {
                 Text(
-                    text = "Enter a valid http(s) addon manifest URL.",
+                    text = tr("Enter a valid http(s) addon manifest URL."),
                     color = Color(0xFFE57373),
                     fontSize = 12.sp,
                 )
@@ -154,8 +155,8 @@ fun AddonsHeaderAndControls(
                 if (state.selectableCatalogs.isNotEmpty()) {
                     val selectedIndex = state.selectableCatalogs.indexOfFirst { it.selected }
                     DropdownFilter(
-                        label = state.selectableCatalogs.getOrNull(selectedIndex)?.label ?: "Source",
-                        options = state.selectableCatalogs.map { it.label },
+                        label = state.selectableCatalogs.getOrNull(selectedIndex)?.label?.let { tr(it) } ?: tr("Source"),
+                        options = state.selectableCatalogs.map { tr(it.label) },
                         selectedIndex = selectedIndex,
                         onSelectIndex = { index -> onSelectFilter(state.selectableCatalogs[index].request) },
                         backdrop = backdrop,
@@ -164,8 +165,8 @@ fun AddonsHeaderAndControls(
                 if (state.selectableTypes.isNotEmpty()) {
                     val selectedIndex = state.selectableTypes.indexOfFirst { it.selected }
                     DropdownFilter(
-                        label = state.selectableTypes.getOrNull(selectedIndex)?.label ?: "Type",
-                        options = state.selectableTypes.map { it.label },
+                        label = state.selectableTypes.getOrNull(selectedIndex)?.label?.let { tr(it) } ?: tr("Type"),
+                        options = state.selectableTypes.map { tr(it.label) },
                         selectedIndex = selectedIndex,
                         onSelectIndex = { index -> onSelectFilter(state.selectableTypes[index].request) },
                         backdrop = backdrop,

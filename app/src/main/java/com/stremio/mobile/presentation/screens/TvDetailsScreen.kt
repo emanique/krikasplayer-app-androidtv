@@ -1,5 +1,6 @@
 package com.stremio.mobile.presentation.screens
 
+import com.stremio.mobile.core.tr
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
@@ -181,10 +182,10 @@ internal fun TvDetailsScreen(
                         if (streams.isLoading || streams.isResuming) TvLoading()
                         Text(
                             text = when {
-                                streams.isResuming -> "Opening the last source…"
-                                streams.isLoading && streams.showingEpisodes -> "Loading episodes…"
-                                streams.isLoading -> "Finding streams across your addons…"
-                                else -> streams.error ?: "No streams found."
+                                streams.isResuming -> tr("Opening the last source…")
+                                streams.isLoading && streams.showingEpisodes -> tr("Loading episodes…")
+                                streams.isLoading -> tr("Finding streams across your addons…")
+                                else -> streams.error ?: tr("No streams found.")
                             },
                             color = MutedText,
                             fontSize = 15.sp,
@@ -297,7 +298,7 @@ private fun TvEpisodes(
 
     if (seasons.size > 1) {
         TvTabs(
-            labels = seasons.map { if (it == 0) "Special" else "Season $it" },
+            labels = seasons.map { if (it == 0) tr("Special") else tr("Season %s", it) },
             selected = seasons.indexOf(streams.selectedSeason),
             onSelect = { onSelectSeason(seasons[it]) },
         )
@@ -372,14 +373,14 @@ private fun TvStreams(
     }
     val sorts = StreamSortCriterion.entries
     TvTabs(
-        labels = listOf("All") + providers,
+        labels = listOf(tr("All")) + providers,
         selected = providers.indexOf(streams.selectedProvider) + 1,
         onSelect = { onSelectProvider(providers.getOrNull(it - 1)) },
         trailing = {
             TvFilter(
-                title = "Sort",
-                label = "Sort: ${streams.sortCriterion.label}",
-                options = sorts.map { it.label },
+                title = tr("Sort"),
+                label = tr("Sort: %s", tr(streams.sortCriterion.label)),
+                options = sorts.map { tr(it.label) },
                 selectedIndex = sorts.indexOf(streams.sortCriterion),
                 onSelect = { onSelectSort(sorts[it]) },
             )
@@ -556,25 +557,25 @@ private fun TvActions(
     val isWatched = streams.selectedVideoId?.let { id -> streams.episodes.any { it.videoId == id && it.watched } }
         ?: (details?.item?.watched == true)
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = modifier) {
-        if (trailers.isNotEmpty()) TvAction(Icons.Outlined.Movie, "Trailer") { isTrailerOpen = true }
+        if (trailers.isNotEmpty()) TvAction(Icons.Outlined.Movie, tr("Trailer")) { isTrailerOpen = true }
         TvAction(
             icon = if (inLibrary) Icons.Outlined.LibraryAddCheck else Icons.Outlined.LibraryAdd,
-            label = if (inLibrary) "Remove from Library" else "Add to Library",
+            label = if (inLibrary) tr("Remove from Library") else tr("Add to Library"),
             onClick = onToggleLibrary,
         )
         TvAction(
             icon = if (isWatched) Icons.Filled.Visibility else Icons.Outlined.Visibility,
-            label = if (isWatched) "Mark as unwatched" else "Mark as watched",
+            label = if (isWatched) tr("Mark as unwatched") else tr("Mark as watched"),
             isOn = isWatched,
             onClick = onToggleWatched,
         )
         if (streams.selectedVideoId == null) {
             val isLiked = details?.rating == Rating.LIKED
             val isLoved = details?.rating == Rating.LOVED
-            TvAction(if (isLiked) Icons.Filled.ThumbUp else Icons.Outlined.ThumbUp, "Like", isLiked) {
+            TvAction(if (isLiked) Icons.Filled.ThumbUp else Icons.Outlined.ThumbUp, tr("Like"), isLiked) {
                 onToggleRating(Rating.LIKED)
             }
-            TvAction(if (isLoved) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, "Love", isLoved) {
+            TvAction(if (isLoved) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, tr("Love"), isLoved) {
                 onToggleRating(Rating.LOVED)
             }
         }

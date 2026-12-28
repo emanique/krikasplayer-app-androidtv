@@ -1,5 +1,6 @@
 package com.stremio.mobile.presentation.components
 
+import com.stremio.mobile.core.tr
 import com.stremio.mobile.core.theme.MutedText
 import com.stremio.mobile.core.theme.DialogSurface
 import com.stremio.mobile.core.theme.TextPrimary
@@ -419,14 +420,14 @@ private fun BottomTab(
     ) {
         Icon(
             imageVector = view.icon,
-            contentDescription = view.label,
+            contentDescription = tr(view.label),
             tint = if (selected) selectedIconColor else color,
             modifier = Modifier
                 .padding(top = 7.dp)
                 .size(iconSize),
         )
         Text(
-            text = view.label,
+            text = tr(view.label),
             color = color,
             fontSize = 10.sp,
             fontWeight = FontWeight.Bold,

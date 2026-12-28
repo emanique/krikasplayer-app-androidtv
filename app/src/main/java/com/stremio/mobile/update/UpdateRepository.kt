@@ -1,5 +1,6 @@
 package com.stremio.mobile.update
 
+import com.stremio.mobile.core.tr
 import android.content.Context
 import android.os.Build
 import com.stremio.mobile.BuildConfig
@@ -61,12 +62,12 @@ class UpdateRepository(private val context: Context) {
 
         connection.use {
             if (it.responseCode !in 200..299) {
-                return@withContext UpdateState.Error("GitHub returned HTTP ${it.responseCode}.")
+                return@withContext UpdateState.Error(tr("GitHub returned HTTP %s.", it.responseCode))
             }
 
             val release = JSONObject(it.inputStream.bufferedReader().use { reader -> reader.readText() })
             val tagName = release.optString("tag_name").takeIf { tag -> tag.isNotBlank() }
-                ?: return@withContext UpdateState.Error("Latest release has no tag.")
+                ?: return@withContext UpdateState.Error(tr("Latest release has no tag."))
             val remoteVersion = tagName.removePrefix("v")
             if (!remoteVersion.isStrictSemver()) {
                 return@withContext UpdateState.UpToDate
@@ -78,7 +79,7 @@ class UpdateRepository(private val context: Context) {
             }
 
             val assets = release.optJSONArray("assets")
-                ?: return@withContext UpdateState.Error("Latest release has no assets.")
+                ?: return@withContext UpdateState.Error(tr("Latest release has no assets."))
             val parsedAssets = buildList {
                 for (index in 0 until assets.length()) {
                     val item = assets.optJSONObject(index) ?: continue
@@ -91,7 +92,7 @@ class UpdateRepository(private val context: Context) {
             }
 
             val apkAsset = selectApkAsset(parsedAssets)
-                ?: return@withContext UpdateState.Error("No compatible APK found for this device.")
+                ?: return@withContext UpdateState.Error(tr("No compatible APK found for this device."))
             val checksumAsset = parsedAssets.firstOrNull { asset ->
                 asset.name.endsWith("-SHA256SUMS.txt", ignoreCase = true)
             }
@@ -168,7 +169,7 @@ class UpdateRepository(private val context: Context) {
             )
             if (expected != null && !partial.sha256().equals(expected, ignoreCase = true)) {
                 partial.delete()
-                throw IllegalStateException("Downloaded APK checksum did not match the release checksum.")
+                throw IllegalStateException(tr("Downloaded APK checksum did not match the release checksum."))
             }
             if (!partial.renameTo(destination)) {
                 partial.copyTo(destination, overwrite = true)
@@ -204,7 +205,7 @@ class UpdateRepository(private val context: Context) {
 
         return connection.use {
             val code = it.responseCode
-            if (code == 429 || code >= 500) throw IOException("Checksum download failed with HTTP $code.")
+            if (code == 429 || code >= 500) throw IOException(tr("Checksum download failed with HTTP %s.", code))
             if (code !in 200..299) return@use null
             it.inputStream.bufferedReader().use { reader ->
                 reader.lineSequence()

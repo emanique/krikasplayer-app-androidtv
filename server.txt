@@ -1,7 +1,7 @@
 # The streaming server inside the app: the release it comes from and the SHA-256 of each file.
 # get-server.sh downloads and checks it.
-release https://github.com/emanique/krikasplayer-local-server/releases/download/v1.1.0
-c8bf6cd60d8ed3fbed06603c658d010cd346ea07bd7b37e329db2e7a974d104f libstream_server-arm64-v8a.so
-2ae69e572f3231b5887ec4079f0db5b8166616c98fd102b3fc59d711fc6cf059 libstream_server-armeabi-v7a.so
-76fa5a2b80ef4dbdaec271219901fd78b392abe5f20d6312341c059d1c2c703b libstream_server-x86.so
-698e48a4c52318c36d5a8181fcbfc92c09031d506b6dad5ad851ef5a7868a15f libstream_server-x86_64.so
+release https://github.com/emanique/krikasplayer-local-server/releases/download/v1.1.1
+f32b143cff6dd7532931cb99604715153b267867a5160e3f45ef89a485c249af libstream_server-arm64-v8a.so
+10bf904f4ff937f422368cfb563f284901ff4f8a114e7852364040471a881283 libstream_server-armeabi-v7a.so
+1148a39009152d4535ed69e592085f6b440599f1f15bdf8c67d0ebc8d4630b08 libstream_server-x86.so
+cc3e794bd6635b8ab44855a81ab84f2413dcaf4674c032d863e71f9847fb7957 libstream_server-x86_64.so

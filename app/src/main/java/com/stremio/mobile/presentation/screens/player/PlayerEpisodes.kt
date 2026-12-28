@@ -1,5 +1,6 @@
 package com.stremio.mobile.presentation.screens.player
 
+import com.stremio.mobile.core.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -113,7 +114,7 @@ private fun EpisodesPlaceholder() {
     }
     Box(contentAlignment = Alignment.Center, modifier = Modifier.width(ListWidth).fillMaxHeight()) {
         if (isLate) {
-            Text(text = "No episodes found.", color = DarkMutedText, fontSize = 14.sp)
+            Text(text = tr("No episodes found."), color = DarkMutedText, fontSize = 14.sp)
         } else {
             CircularProgressIndicator(color = AccentPurple)
         }
@@ -137,7 +138,7 @@ private fun Seasons(seasons: List<Int>, selected: Int?, onSelect: (Int) -> Unit)
                 modifier = if (isSelected) Modifier.focusRequester(selectedRow) else Modifier,
             ) { color ->
                 Text(
-                    text = if (season == 0) "Special" else "Season $season",
+                    text = if (season == 0) tr("Special") else tr("Season %s", season),
                     color = color,
                     fontSize = 14.sp,
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
@@ -194,11 +195,11 @@ private fun Episodes(episodes: List<EpisodeOption>, currentVideoId: String?, onS
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    val note = if (isCurrent) "Now playing" else episode.releaseDate
+                    val note = if (isCurrent) tr("Now playing") else episode.releaseDate
                     if (note != null) Text(text = note, color = color.copy(alpha = 0.7f), fontSize = 12.sp, maxLines = 1)
                 }
                 if (episode.watched) {
-                    Icon(Icons.Outlined.Check, contentDescription = "Watched", tint = color, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Outlined.Check, contentDescription = tr("Watched"), tint = color, modifier = Modifier.size(16.dp))
                 }
             }
         }

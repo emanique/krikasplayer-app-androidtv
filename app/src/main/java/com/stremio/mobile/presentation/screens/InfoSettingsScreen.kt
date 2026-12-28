@@ -1,5 +1,6 @@
 package com.stremio.mobile.presentation.screens
 
+import com.stremio.mobile.core.tr
 import com.stremio.mobile.core.theme.TextPrimary
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -72,9 +73,9 @@ fun InfoSettingsScreen(
         modifier = Modifier.padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        SettingsHeader(title = "Info & About", onBack = onBack)
+        SettingsHeader(title = tr("Info & About"), onBack = onBack)
 
-        SectionLabel("APPLICATION DIAGNOSTICS")
+        SectionLabel(tr("APPLICATION DIAGNOSTICS"))
 
         ThemedCard(
             modifier = Modifier.fillMaxWidth(),
@@ -87,13 +88,13 @@ fun InfoSettingsScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 ServerDetailRow(label = "KriKas Player", value = BuildConfig.VERSION_NAME)
-                ServerDetailRow(label = "Streaming Server Version", value = serverVersion.ifBlank { "Not connected" })
-                ServerDetailRow(label = "Database Config Path", value = serverConfigPath)
-                ServerDetailRow(label = "Server Cache Directory", value = serverCachePath)
+                ServerDetailRow(label = tr("Streaming Server Version"), value = serverVersion.ifBlank { tr("Not connected") })
+                ServerDetailRow(label = tr("Database Config Path"), value = serverConfigPath)
+                ServerDetailRow(label = tr("Server Cache Directory"), value = serverCachePath)
             }
         }
 
-        SectionLabel("APP UPDATES")
+        SectionLabel(tr("APP UPDATES"))
 
         ThemedCard(
             modifier = Modifier.fillMaxWidth(),
@@ -112,13 +113,13 @@ fun InfoSettingsScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Automatic update checks",
+                            text = tr("Automatic update checks"),
                             color = TextPrimary,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
                         )
                         Text(
-                            text = "Checks GitHub Releases at launch, at most once per day.",
+                            text = tr("Checks GitHub Releases at launch, at most once per day."),
                             color = MutedText,
                             fontSize = 12.sp,
                             lineHeight = 16.sp,
@@ -149,13 +150,13 @@ private fun UpdateStatusContent(
     val checking = updateState is UpdateState.Checking
     val downloading = updateState is UpdateState.Downloading
     val status = when (updateState) {
-        UpdateState.Idle -> "No update check has run yet."
-        UpdateState.Checking -> "Checking GitHub Releases..."
-        UpdateState.UpToDate -> "You are on the latest version."
-        is UpdateState.Available -> "Version ${updateState.info.versionName} is available."
-        is UpdateState.Downloading -> "Downloading update..."
-        is UpdateState.NeedsInstallPermission -> "Android needs your permission to install the update."
-        is UpdateState.ReadyToInstall -> "Update downloaded. If the installer did not open, tap Install."
+        UpdateState.Idle -> tr("No update check has run yet.")
+        UpdateState.Checking -> tr("Checking GitHub Releases...")
+        UpdateState.UpToDate -> tr("You are on the latest version.")
+        is UpdateState.Available -> tr("Version %s is available.", updateState.info.versionName)
+        is UpdateState.Downloading -> tr("Downloading update...")
+        is UpdateState.NeedsInstallPermission -> tr("Android needs your permission to install the update.")
+        is UpdateState.ReadyToInstall -> tr("Update downloaded. If the installer did not open, tap Install.")
         is UpdateState.Error -> updateState.message
     }
     val color = when (updateState) {
@@ -180,14 +181,14 @@ private fun UpdateStatusContent(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         ThemedButton(
-            text = "Check for updates",
+            text = tr("Check for updates"),
             onClick = onCheckForUpdates,
             enabled = !checking && !downloading,
             modifier = Modifier.weight(1f),
         )
         if (updateState is UpdateState.ReadyToInstall) {
             ThemedButton(
-                text = "Install",
+                text = tr("Install"),
                 onClick = { onInstallDownloadedUpdate(updateState) },
                 enabled = !downloading,
                 modifier = Modifier.weight(1f),
@@ -220,7 +221,7 @@ private fun DownloadProgress(state: UpdateState.Downloading) {
             text = if (progress != null) {
                 "${(progress * 100f).roundToInt()}%"
             } else {
-                "${state.bytesRead / (1024L * 1024L)} MB downloaded"
+                tr("%s MB downloaded", state.bytesRead / (1024L * 1024L))
             },
             color = MutedText,
             fontSize = 12.sp,
@@ -239,7 +240,7 @@ private fun UpdateAvailableDialog(
         onDismissRequest = onLater,
         title = {
             Text(
-                text = "Update ${info.versionName} available",
+                text = tr("Update %s available", info.versionName),
                 color = TextPrimary,
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp,
@@ -255,7 +256,7 @@ private fun UpdateAvailableDialog(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = info.releaseNotes.ifBlank { "A new APK release is ready to install." },
+                    text = info.releaseNotes.ifBlank { tr("A new APK release is ready to install.") },
                     color = TextPrimary,
                     fontSize = 13.sp,
                     lineHeight = 18.sp,
@@ -266,14 +267,14 @@ private fun UpdateAvailableDialog(
         },
         confirmButton = {
             ThemedButton(
-                text = "Update",
+                text = tr("Update"),
                 onClick = onUpdate,
             )
         },
         dismissButton = {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ThemedTextButton(text = "Skip this version", onClick = onSkip)
-                ThemedTextButton(text = "Later", onClick = onLater)
+                ThemedTextButton(text = tr("Skip this version"), onClick = onSkip)
+                ThemedTextButton(text = tr("Later"), onClick = onLater)
             }
         },
         containerColor = GlassSurface,

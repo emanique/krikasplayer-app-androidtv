@@ -1,5 +1,6 @@
 package com.stremio.mobile.presentation.screens
 
+import com.stremio.mobile.core.tr
 import com.stremio.mobile.core.theme.DialogSurface
 import com.stremio.mobile.core.theme.overlayTint
 import com.stremio.mobile.core.theme.TextPrimary
@@ -74,7 +75,7 @@ fun AddonDetailsSheet(
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                contentDescription = "Back",
+                contentDescription = tr("Back"),
                 tint = TextPrimary,
                 modifier = Modifier
                     .size(36.dp)
@@ -84,7 +85,7 @@ fun AddonDetailsSheet(
                     .padding(8.dp),
             )
             Text(
-                text = "Addon Details",
+                text = tr("Addon Details"),
                 color = TextPrimary,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.ExtraBold,
@@ -94,7 +95,7 @@ fun AddonDetailsSheet(
         when {
             addon == null && details.isLoading -> CircularProgressIndicator(color = AccentPurple, modifier = Modifier.size(28.dp))
             addon == null -> Text(
-                text = details.error ?: "Unable to load this addon.",
+                text = details.error ?: tr("Unable to load this addon."),
                 color = Color(0xFFFFC66D),
                 fontSize = 13.sp,
             )
@@ -137,14 +138,14 @@ fun AddonDetailsSheet(
                             addon.version?.let {
                                 Text(text = "v$it", color = MutedText, fontSize = 12.sp)
                             }
-                            if (addon.official) GlassPill("Official")
-                            if (addon.protected) GlassPill("Protected")
+                            if (addon.official) GlassPill(tr("Official"))
+                            if (addon.protected) GlassPill(tr("Protected"))
                         }
                     }
                 }
 
                 Text(
-                    text = addon.description ?: "No description available.",
+                    text = addon.description ?: tr("No description available."),
                     color = TextPrimary,
                     fontSize = 13.sp,
                     lineHeight = 18.sp,
@@ -154,7 +155,7 @@ fun AddonDetailsSheet(
 
                 if (addon.types.isNotEmpty()) {
                     Text(
-                        text = "Supports: " + addon.types.joinToString(", "),
+                        text = tr("Supports: ") + addon.types.joinToString(", "),
                         color = MutedText,
                         fontSize = 12.sp,
                     )
@@ -162,7 +163,7 @@ fun AddonDetailsSheet(
 
                 if (addon.configurationRequired && !addon.installed) {
                     Text(
-                        text = "This addon must be configured before it can be installed.",
+                        text = tr("This addon must be configured before it can be installed."),
                         color = Color(0xFFFFC66D),
                         fontSize = 12.sp,
                     )
@@ -171,7 +172,7 @@ fun AddonDetailsSheet(
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (addon.configurable) {
                         ThemedButton(
-                            text = "Configure",
+                            text = tr("Configure"),
                             onClick = {
                                 val url = addon.transportUrl.replace("manifest.json", "configure")
                                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
@@ -182,20 +183,20 @@ fun AddonDetailsSheet(
                     if (addon.installed) {
                         if (addon.upgradeable) {
                             ThemedButton(
-                                text = "Upgrade",
+                                text = tr("Upgrade"),
                                 onClick = { onUpgrade(addon) },
                                 containerColor = AccentPurple,
                             )
                         }
                         ThemedButton(
-                            text = if (addon.uninstallable) "Uninstall" else "Protected",
+                            text = if (addon.uninstallable) tr("Uninstall") else tr("Protected"),
                             onClick = { onUninstall(addon) },
                             enabled = addon.uninstallable,
                             containerColor = Color(0xFFD32F2F),
                         )
                     } else {
                         ThemedButton(
-                            text = "Install",
+                            text = tr("Install"),
                             onClick = { onInstall(addon) },
                             enabled = addon.installable,
                             modifier = Modifier.weight(1f),

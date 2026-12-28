@@ -1,5 +1,6 @@
 package com.stremio.mobile.update
 
+import com.stremio.mobile.core.tr
 import com.stremio.mobile.core.extensions.use
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -52,10 +53,10 @@ private suspend fun readRest(
             // Either everything is here already, or this is not the beginning of that file.
             if (it.getHeaderField("Content-Range")?.substringAfterLast('/')?.toLongOrNull() == have) return
             target.delete()
-            throw IOException("The download has to start again.")
+            throw IOException(tr("The download has to start again."))
         }
-        if (code == 429 || code >= 500) throw IOException("APK download failed with HTTP $code.")
-        if (code !in 200..299) throw UpdateHttpException("APK download failed with HTTP $code.")
+        if (code == 429 || code >= 500) throw IOException(tr("APK download failed with HTTP %s.", code))
+        if (code !in 200..299) throw UpdateHttpException(tr("APK download failed with HTTP %s.", code))
 
         val start = if (code == HttpURLConnection.HTTP_PARTIAL) have else 0L
         val total = it.contentLengthLong.takeIf { length -> length > 0L }?.plus(start)
@@ -74,7 +75,7 @@ private suspend fun readRest(
                 }
             }
         }
-        if (total != null && bytesRead < total) throw IOException("The download was cut off.")
+        if (total != null && bytesRead < total) throw IOException(tr("The download was cut off."))
     }
 }
 

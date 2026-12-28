@@ -1,5 +1,6 @@
 package com.stremio.mobile.presentation.screens.player
 
+import com.stremio.mobile.core.tr
 import android.app.Activity
 import android.content.Context
 import android.media.AudioManager
@@ -304,7 +305,7 @@ fun PlayerGestureOverlays(
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Replay10,
-                    contentDescription = "Rewind 10 seconds",
+                    contentDescription = tr("Rewind 10 seconds"),
                     tint = Color.White,
                     modifier = Modifier.size(48.dp)
                 )
@@ -323,7 +324,7 @@ fun PlayerGestureOverlays(
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Forward10,
-                    contentDescription = "Forward 10 seconds",
+                    contentDescription = tr("Forward 10 seconds"),
                     tint = Color.White,
                     modifier = Modifier.size(48.dp)
                 )

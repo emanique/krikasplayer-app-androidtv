@@ -1,5 +1,6 @@
 package com.stremio.mobile.server
 
+import com.stremio.mobile.core.tr
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
@@ -37,7 +38,7 @@ class SelectableServerController(
             withContext(Dispatchers.IO) { ServerCertificates.secure(selection.selected) }
         } catch (e: IOException) {
             mutableState.value = StreamingServerState.Failed(
-                e.message ?: "The server did not answer.",
+                e.message ?: tr("The server did not answer."),
                 isCertificateChanged = e is CertificateChangedException,
             )
             return@withLock
@@ -53,7 +54,7 @@ class SelectableServerController(
             }
             if (attempt < ATTEMPTS - 1) delay(500)
         }
-        mutableState.value = StreamingServerState.Failed("Server $address is not reachable from this device.")
+        mutableState.value = StreamingServerState.Failed(tr("Server %s is not reachable from this device.", address))
     }
 
     override suspend fun stop() = mutex.withLock {

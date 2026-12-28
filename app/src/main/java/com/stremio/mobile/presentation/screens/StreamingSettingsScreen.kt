@@ -1,5 +1,6 @@
 package com.stremio.mobile.presentation.screens
 
+import com.stremio.mobile.core.tr
 import com.stremio.mobile.core.theme.TextPrimary
 import com.stremio.mobile.server.CacheSizeChoices
 import androidx.compose.foundation.background
@@ -56,7 +57,7 @@ fun StreamingSettingsScreen(
         modifier = Modifier.padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        SettingsHeader(title = "Streaming Server", onBack = onBack)
+        SettingsHeader(title = tr("Streaming Server"), onBack = onBack)
 
         // Status Card
         ThemedCard(
@@ -71,7 +72,7 @@ fun StreamingSettingsScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 Text(
-                    text = "Server Status",
+                    text = tr("Server Status"),
                     color = TextPrimary,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
@@ -95,13 +96,13 @@ fun StreamingSettingsScreen(
                     )
 
                     val statusText = when (serverState) {
-                        is StreamingServerState.Ready -> "Running"
-                        is StreamingServerState.Starting -> "Starting..."
-                        is StreamingServerState.Stopped -> "Stopped"
-                        is StreamingServerState.Failed -> "Failed: ${formatServerErrorMessage(serverState.message)}"
+                        is StreamingServerState.Ready -> tr("Running")
+                        is StreamingServerState.Starting -> tr("Starting...")
+                        is StreamingServerState.Stopped -> tr("Stopped")
+                        is StreamingServerState.Failed -> tr("Failed: %s", formatServerErrorMessage(serverState.message))
                     }
                     Text(
-                        text = "Status: $statusText",
+                        text = tr("Status: %s", statusText),
                         color = TextPrimary,
                         fontSize = 14.sp,
                     )
@@ -109,7 +110,7 @@ fun StreamingSettingsScreen(
 
                 if (serverState is StreamingServerState.Ready) {
                     Text(
-                        text = "URL: ${serverState.baseUrl}",
+                        text = tr("URL: %s", serverState.baseUrl),
                         color = MutedText,
                         fontSize = 12.sp,
                     )
@@ -126,7 +127,7 @@ fun StreamingSettingsScreen(
 
         if (!serverSelection.isLocal) {
             Text(
-                text = "The options of a remote server are kept on that server: Settings, Server Config.",
+                text = tr("The options of a remote server are kept on that server: Settings, Server Config."),
                 color = MutedText,
                 fontSize = 12.sp,
                 modifier = Modifier.padding(start = 4.dp),
@@ -135,7 +136,7 @@ fun StreamingSettingsScreen(
 
         if (serverSettings != null && serverSelection.isLocal) {
             Text(
-                text = "SERVER OPTIONS",
+                text = tr("SERVER OPTIONS"),
                 color = MutedText,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
@@ -146,76 +147,76 @@ fun StreamingSettingsScreen(
             val cacheSizes = CacheSizeChoices.including(cacheSize)
 
             val torrentProfiles = listOf(
-                200L to "Default (Balanced)",
-                80L to "Soft (Low Connections)",
-                500L to "Fast (High Connections)",
-                800L to "Ultra Fast (Unrestricted)"
+                200L to tr("Default (Balanced)"),
+                80L to tr("Soft (Low Connections)"),
+                500L to tr("Fast (High Connections)"),
+                800L to tr("Ultra Fast (Unrestricted)")
             )
 
             val transcodeProfiles = listOf(
-                "disabled" to "No Transcoding",
-                "default" to "Default (Balanced)",
-                "fast" to "Fast (Lower Quality)",
-                "slow" to "High Quality (High CPU)"
+                "disabled" to tr("No Transcoding"),
+                "default" to tr("Default (Balanced)"),
+                "fast" to tr("Fast (Lower Quality)"),
+                "slow" to tr("High Quality (High CPU)")
             )
 
             SettingsDropdownRow(
-                title = "Server Cache Size",
+                title = tr("Server Cache Size"),
                 selectedValue = cacheSize,
                 options = cacheSizes,
                 onSelect = { onUpdateServerSettings(serverSettings.copy(cacheSize = it)) },
-                description = "Disk cache allocated for torrent file buffers"
+                description = tr("Disk cache allocated for torrent file buffers")
             )
 
             SettingsDropdownRow(
-                title = "Torrent Connections Limit",
+                title = tr("Torrent Connections Limit"),
                 selectedValue = serverSettings.btMaxConnections,
                 options = torrentProfiles,
                 onSelect = { onUpdateServerSettings(serverSettings.copy(btMaxConnections = it)) },
-                description = "Maximum peers that can connect simultaneously"
+                description = tr("Maximum peers that can connect simultaneously")
             )
 
             SettingsDropdownRow(
-                title = "Transcoding Profile",
+                title = tr("Transcoding Profile"),
                 selectedValue = serverSettings.transcodeProfile ?: "default",
                 options = transcodeProfiles,
                 onSelect = { onUpdateServerSettings(serverSettings.copy(transcodeProfile = it)) },
-                description = "Adjust CPU usage for mobile video stream transcoding"
+                description = tr("Adjust CPU usage for mobile video stream transcoding")
             )
 
             SettingsToggleRow(
-                title = "Proxy Video Streams",
+                title = tr("Proxy Video Streams"),
                 checked = serverSettings.proxyStreamsEnabled,
                 onCheckedChange = { onUpdateServerSettings(serverSettings.copy(proxyStreamsEnabled = it)) },
-                description = "Force video player stream traffic through server proxy"
+                description = tr("Force video player stream traffic through server proxy")
             )
 
             SettingsToggleRow(
-                title = "Seeding Enabled",
+                title = tr("Seeding Enabled"),
                 checked = isSeedingEnabled,
                 onCheckedChange = onSetSeedingEnabled,
-                description = "Continue seeding torrents in background after download finishes"
+                description = tr("Continue seeding torrents in background after download finishes")
             )
         }
 
         Text(
-            text = "STREAM HEALTH",
+            text = tr("STREAM HEALTH"),
             color = MutedText,
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(start = 4.dp, top = 8.dp)
         )
 
-        val minSeedsOptions = listOf(0 to "Any", 1 to "1", 2 to "2", 3 to "3", 5 to "5")
+        val minSeedsOptions = listOf(0 to tr("Any"), 1 to "1", 2 to "2", 3 to "3", 5 to "5")
         val minSpeedOptions = listOf(
-            0L to "Disabled",
+            0L to tr("Disabled"),
             25_000L to "25 KB/s",
             50_000L to "50 KB/s",
             100_000L to "100 KB/s",
             200_000L to "200 KB/s",
         )
         val qualityOptions = listOf(
-            "Any" to "Any",
+            "Any" to tr("Any"),
             "2160p" to "4K",
             "1080p" to "1080p",
             "720p" to "720p",
@@ -223,34 +224,34 @@ fun StreamingSettingsScreen(
         )
 
         SettingsDropdownRow(
-            title = "Minimum Seeds",
+            title = tr("Minimum Seeds"),
             selectedValue = minSeedsThreshold,
             options = minSeedsOptions,
             onSelect = onSetMinSeedsThreshold,
-            description = "Flag a playing stream as dead when it has fewer peers than this"
+            description = tr("Flag a playing stream as dead when it has fewer peers than this")
         )
 
         SettingsDropdownRow(
-            title = "Minimum Download Speed",
+            title = tr("Minimum Download Speed"),
             selectedValue = minDownloadSpeedBps,
             options = minSpeedOptions,
             onSelect = onSetMinDownloadSpeedBps,
-            description = "Flag a playing stream as too slow below this throughput"
+            description = tr("Flag a playing stream as too slow below this throughput")
         )
 
         SettingsDropdownRow(
-            title = "Preferred Video Quality",
+            title = tr("Preferred Video Quality"),
             selectedValue = preferredQuality,
             options = qualityOptions,
             onSelect = onSetPreferredQuality,
-            description = "Used to break ties when sorting streams or picking a fallback"
+            description = tr("Used to break ties when sorting streams or picking a fallback")
         )
 
         SettingsToggleRow(
-            title = "Auto-Switch on Dead Stream",
+            title = tr("Auto-Switch on Dead Stream"),
             checked = isAutoSwitchOnDeadStream,
             onCheckedChange = onSetAutoSwitchOnDeadStream,
-            description = "Automatically play the next best stream instead of asking"
+            description = tr("Automatically play the next best stream instead of asking")
         )
     }
 }

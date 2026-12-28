@@ -1,5 +1,6 @@
 package com.stremio.mobile.player
 
+import com.stremio.mobile.core.tr
 import android.content.Context
 import java.util.Locale
 import org.json.JSONObject
@@ -98,8 +99,8 @@ object LanguageCatalog {
 
     fun label(context: Context, code: String?): String {
         val normalized = toCode(code)
-        if (normalized == LOCAL_SUBTITLES_LANGUAGE) return "Local"
-        return normalized?.let { names(context)[it] } ?: code?.takeIf { it.length > 3 } ?: code?.uppercase(Locale.ROOT) ?: "Unknown"
+        if (normalized == LOCAL_SUBTITLES_LANGUAGE) return tr("Local")
+        return normalized?.let { names(context)[it] } ?: code?.takeIf { it.length > 3 } ?: code?.uppercase(Locale.ROOT) ?: tr("Unknown")
     }
 
     fun options(context: Context): List<Pair<String, String>> {

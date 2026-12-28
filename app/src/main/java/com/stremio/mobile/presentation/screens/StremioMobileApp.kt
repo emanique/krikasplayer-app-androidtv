@@ -1,5 +1,6 @@
 package com.stremio.mobile.presentation.screens
 
+import com.stremio.mobile.core.tr
 import com.stremio.mobile.presentation.components.TvMenuEntry
 import com.stremio.mobile.presentation.components.tryFocus
 import androidx.compose.ui.platform.LocalConfiguration
@@ -13,6 +14,7 @@ import android.content.Context
 import android.app.Activity
 import androidx.compose.ui.platform.LocalContext
 import com.stremio.mobile.server.formatServerErrorMessage
+import com.stremio.mobile.server.ServerSelectionStore
 import com.stremio.mobile.server.StreamingServerState
 import com.stremio.mobile.presentation.components.LayerBackHandler
 import androidx.compose.foundation.background
@@ -84,6 +86,7 @@ import com.stremio.mobile.presentation.components.*
 import com.stremio.mobile.presentation.navigation.AppView
 import com.stremio.mobile.presentation.navigation.toAppView
 import com.stremio.mobile.presentation.navigation.toSection
+import com.stremio.mobile.presentation.state.AccountOfferUiState
 import com.stremio.mobile.presentation.state.MainSection
 import com.stremio.mobile.presentation.viewmodel.MainViewModel
 import com.stremio.mobile.update.UpdateInfo
@@ -373,7 +376,7 @@ fun StremioMobileApp(viewModel: MainViewModel) {
                 ) {
                     androidx.compose.material3.CircularProgressIndicator(color = Color.White)
                     Spacer(modifier = Modifier.height(16.dp))
-                    Text(text = "Opening the last source…", color = Color.White)
+                    Text(text = tr("Opening the last source…"), color = Color.White)
                 }
             }
 
@@ -465,7 +468,7 @@ fun StremioMobileApp(viewModel: MainViewModel) {
                     onDismissRequest = viewModel::cancelMobileDataPlayback,
                     title = {
                         Text(
-                            text = "Mobile Data Warning",
+                            text = tr("Mobile Data Warning"),
                             color = TextPrimary,
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold
@@ -476,7 +479,7 @@ fun StremioMobileApp(viewModel: MainViewModel) {
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             Text(
-                                text = "You are currently connected to mobile data. Streaming video may consume a significant amount of data. Do you want to continue?",
+                                text = tr("You are currently connected to mobile data. Streaming video may consume a significant amount of data. Do you want to continue?"),
                                 color = MutedText,
                                 fontSize = 14.sp
                             )
@@ -498,7 +501,7 @@ fun StremioMobileApp(viewModel: MainViewModel) {
                                     modifier = Modifier.size(20.dp)
                                 )
                                 Text(
-                                    text = "Don't show this warning again",
+                                    text = tr("Don't show this warning again"),
                                     color = TextPrimary,
                                     fontSize = 14.sp
                                 )
@@ -514,14 +517,14 @@ fun StremioMobileApp(viewModel: MainViewModel) {
                                 viewModel.confirmMobileDataPlayback()
                             }
                         ) {
-                            Text(text = "Stream Anyway", color = AccentPurple, fontWeight = FontWeight.Bold)
+                            Text(text = tr("Stream Anyway"), color = AccentPurple, fontWeight = FontWeight.Bold)
                         }
                     },
                     dismissButton = {
                         androidx.compose.material3.TextButton(
                             onClick = viewModel::cancelMobileDataPlayback
                         ) {
-                            Text(text = "Cancel", color = MutedText)
+                            Text(text = tr("Cancel"), color = MutedText)
                         }
                     },
                     containerColor = DialogSurface,
@@ -547,7 +550,7 @@ fun StremioMobileApp(viewModel: MainViewModel) {
                     },
                     title = {
                         Text(
-                            text = "Streaming Server Error",
+                            text = tr("Streaming Server Error"),
                             color = TextPrimary,
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold
@@ -565,7 +568,7 @@ fun StremioMobileApp(viewModel: MainViewModel) {
                         androidx.compose.material3.TextButton(
                             onClick = if (isCertificateChanged) viewModel::acceptServerCertificate else viewModel::startServer
                         ) {
-                            Text(text = if (isCertificateChanged) "Accept the new certificate" else "Retry", color = AccentPurple, fontWeight = FontWeight.Bold)
+                            Text(text = if (isCertificateChanged) tr("Accept the new certificate") else tr("Retry"), color = AccentPurple, fontWeight = FontWeight.Bold)
                         }
                     },
                     dismissButton = {
@@ -579,7 +582,7 @@ fun StremioMobileApp(viewModel: MainViewModel) {
                                 }
                             }
                         ) {
-                            Text(text = if (serverSelection.isLocal) "Exit" else "Close", color = MutedText)
+                            Text(text = if (serverSelection.isLocal) tr("Exit") else tr("Close"), color = MutedText)
                         }
                     },
                     containerColor = DialogSurface,
@@ -593,7 +596,7 @@ fun StremioMobileApp(viewModel: MainViewModel) {
                         onDismissRequest = viewModel::dismissUpdateDialog,
                         title = {
                             Text(
-                                text = "New Update Available",
+                                text = tr("New Update Available"),
                                 color = TextPrimary,
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold
@@ -602,13 +605,13 @@ fun StremioMobileApp(viewModel: MainViewModel) {
                         text = {
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Text(
-                                    text = "Version ${update.info.versionName} is ready to install.",
+                                    text = tr("Version %s is ready to install.", update.info.versionName),
                                     color = TextPrimary,
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 Text(
-                                    text = update.info.releaseNotes.ifBlank { "A new version of KriKas Player is available." },
+                                    text = update.info.releaseNotes.ifBlank { tr("A new version of KriKas Player is available.") },
                                     color = MutedText,
                                     fontSize = 13.sp,
                                     lineHeight = 18.sp,
@@ -621,14 +624,14 @@ fun StremioMobileApp(viewModel: MainViewModel) {
                             androidx.compose.material3.TextButton(
                                 onClick = { viewModel.downloadAndInstallUpdate(update.info) }
                             ) {
-                                Text(text = "Install", color = AccentPurple, fontWeight = FontWeight.Bold)
+                                Text(text = tr("Install"), color = AccentPurple, fontWeight = FontWeight.Bold)
                             }
                         },
                         dismissButton = {
                             androidx.compose.material3.TextButton(
                                 onClick = viewModel::dismissUpdateDialog
                             ) {
-                                Text(text = "Not Now", color = MutedText)
+                                Text(text = tr("Not Now"), color = MutedText)
                             }
                         },
                         containerColor = DialogSurface,
@@ -636,8 +639,8 @@ fun StremioMobileApp(viewModel: MainViewModel) {
                     )
                 }
                 is UpdateState.NeedsInstallPermission -> InstallPermissionDialog(
-                    text = "Android needs your permission before version ${update.info.versionName} can be installed. " +
-                        "On the next screen, turn it on for KriKas Player and come back: the update goes on by itself.",
+                    text = tr("Android needs your permission before version %s can be installed. ", update.info.versionName) +
+                        tr("On the next screen, turn it on for KriKas Player and come back: the update goes on by itself."),
                     onAllow = viewModel::allowInstalls,
                     onLater = viewModel::dismissUpdateDialog,
                 )
@@ -646,7 +649,7 @@ fun StremioMobileApp(viewModel: MainViewModel) {
                         onDismissRequest = {},
                         title = {
                             Text(
-                                text = "Downloading Update...",
+                                text = tr("Downloading Update..."),
                                 color = TextPrimary,
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold
@@ -677,7 +680,7 @@ fun StremioMobileApp(viewModel: MainViewModel) {
                                     text = if (update.progress != null) {
                                         "${(update.progress * 100f).roundToInt()}%"
                                     } else {
-                                        "${update.bytesRead / (1024L * 1024L)} MB downloaded"
+                                        tr("%s MB downloaded", update.bytesRead / (1024L * 1024L))
                                     },
                                     color = MutedText,
                                     fontSize = 12.sp
@@ -694,7 +697,7 @@ fun StremioMobileApp(viewModel: MainViewModel) {
                         onDismissRequest = viewModel::dismissUpdateDialog,
                         title = {
                             Text(
-                                text = "Ready to Install",
+                                text = tr("Ready to Install"),
                                 color = TextPrimary,
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold
@@ -702,7 +705,7 @@ fun StremioMobileApp(viewModel: MainViewModel) {
                         },
                         text = {
                             Text(
-                                text = "The update has been downloaded. Press Install to launch the system installer.",
+                                text = tr("The update has been downloaded. Press Install to launch the system installer."),
                                 color = MutedText,
                                 fontSize = 14.sp
                             )
@@ -711,14 +714,14 @@ fun StremioMobileApp(viewModel: MainViewModel) {
                             androidx.compose.material3.TextButton(
                                 onClick = { viewModel.installDownloadedUpdate(update) }
                             ) {
-                                Text(text = "Install", color = AccentPurple, fontWeight = FontWeight.Bold)
+                                Text(text = tr("Install"), color = AccentPurple, fontWeight = FontWeight.Bold)
                             }
                         },
                         dismissButton = {
                             androidx.compose.material3.TextButton(
                                 onClick = viewModel::dismissUpdateDialog
                             ) {
-                                Text(text = "Later", color = MutedText)
+                                Text(text = tr("Later"), color = MutedText)
                             }
                         },
                         containerColor = DialogSurface,
@@ -730,7 +733,7 @@ fun StremioMobileApp(viewModel: MainViewModel) {
                         onDismissRequest = viewModel::dismissUpdateDialog,
                         title = {
                             Text(
-                                text = "Update Not Installed",
+                                text = tr("Update Not Installed"),
                                 color = TextPrimary,
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold
@@ -738,7 +741,7 @@ fun StremioMobileApp(viewModel: MainViewModel) {
                         },
                         text = {
                             Text(
-                                text = "${update.message}\n\nThe update is offered again the next time the app opens.",
+                                text = tr("%s\n\nThe update is offered again the next time the app opens.", update.message),
                                 color = MutedText,
                                 fontSize = 14.sp
                             )
@@ -747,7 +750,7 @@ fun StremioMobileApp(viewModel: MainViewModel) {
                             androidx.compose.material3.TextButton(
                                 onClick = viewModel::dismissUpdateDialog
                             ) {
-                                Text(text = "Close", color = AccentPurple, fontWeight = FontWeight.Bold)
+                                Text(text = tr("Close"), color = AccentPurple, fontWeight = FontWeight.Bold)
                             }
                         },
                         containerColor = DialogSurface,
@@ -763,11 +766,16 @@ fun StremioMobileApp(viewModel: MainViewModel) {
                 (state.updateState as? UpdateState.Error)?.duringInstall == false
             if (asksInstallPermission && isUpdateSettled) {
                 InstallPermissionDialog(
-                    text = "The app updates itself, and Android needs your permission for that. " +
-                        "On the next screen, turn it on for KriKas Player and come back. This is asked only once.",
+                    text = tr("The app updates itself, and Android needs your permission for that. ") +
+                        tr("On the next screen, turn it on for KriKas Player and come back. This is asked only once."),
                     onAllow = viewModel::allowInstalls,
                     onLater = viewModel::dismissInstallPermissionPrompt,
                 )
+            }
+
+            val accountOffer by viewModel.accountOffer.collectAsStateWithLifecycle()
+            if (accountOffer.offer != null && !isPlayerOpen && !(asksInstallPermission && isUpdateSettled)) {
+                AccountOfferDialog(accountOffer, onBring = viewModel::bringAccount, onLater = viewModel::leaveAccountBehind)
             }
 
             if (isPlayerOpen) {
@@ -776,7 +784,7 @@ fun StremioMobileApp(viewModel: MainViewModel) {
                 PlayerScreen(
                     player = viewModel.getPlayer(),
                     activeUri = playbackState.activeUri,
-                    title = playbackState.title ?: "Stream",
+                    title = playbackState.title ?: tr("Stream"),
                     onAttachView = viewModel::attachPlayerView,
                     onDetachView = viewModel::detachPlayerView,
                     onBack = viewModel::closePlayer,
@@ -1097,7 +1105,7 @@ private fun BoardScreen(
                             if (state.isDiscoverSeeAll) {
                                 ThemedIconButton(
                                     imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                                    contentDescription = "Back",
+                                    contentDescription = tr("Back"),
                                     onClick = { onCloseDiscoverCatalog() },
                                     modifier = Modifier
                                         .size(36.dp),
@@ -1105,7 +1113,7 @@ private fun BoardScreen(
                                 )
                             }
                             Text(
-                                text = if (state.isDiscoverSeeAll) state.discoverCatalogTitle ?: "Discover" else "Discover",
+                                text = if (state.isDiscoverSeeAll) state.discoverCatalogTitle?.let { tr(it) } ?: tr("Discover") else tr("Discover"),
                                 color = TextPrimary,
                                 fontSize = 22.sp,
                                 lineHeight = 27.sp,
@@ -1154,7 +1162,7 @@ private fun BoardScreen(
                 }
 
                 MainSection.Library -> {
-                    item { SectionTitle("Library") }
+                    item { SectionTitle(tr("Library")) }
                     item {
                         LibraryFiltersRow(
                             libraryWithFilters = state.libraryWithFilters,
@@ -1164,7 +1172,7 @@ private fun BoardScreen(
                     }
                     val items = state.library.items
                     if (items.isEmpty()) {
-                        item { EmptyState("Add movies and series from details to build your library.") }
+                        item { EmptyState(tr("Add movies and series from details to build your library.")) }
                     } else {
                         val chunks = items.chunked(posterColumns)
                         chunks.forEach { rowItems ->
@@ -1226,7 +1234,7 @@ private fun BoardScreen(
                                 state.addons.error != null -> item { EmptyState(state.addons.error) }
                                 state.addons.items.isEmpty() -> item {
                                     EmptyState(
-                                        if (state.addons.isBrowsingRemote) "No addons found in this catalog." else "No addons installed."
+                                        if (state.addons.isBrowsingRemote) tr("No addons found in this catalog.") else tr("No addons installed.")
                                     )
                                 }
                                 else -> {
@@ -1465,13 +1473,13 @@ private fun FilterChip(
 }
 
 internal fun librarySortLabel(sort: com.stremio.core.models.LibraryWithFilters.Sort): String = when (sort) {
-    com.stremio.core.models.LibraryWithFilters.Sort.LAST_WATCHED -> "Last Watched"
-    com.stremio.core.models.LibraryWithFilters.Sort.NAME -> "Name (A-Z)"
-    com.stremio.core.models.LibraryWithFilters.Sort.NAME_REVERSE -> "Name (Z-A)"
-    com.stremio.core.models.LibraryWithFilters.Sort.TIMES_WATCHED -> "Times Watched"
-    com.stremio.core.models.LibraryWithFilters.Sort.WATCHED -> "Watched"
-    com.stremio.core.models.LibraryWithFilters.Sort.NOT_WATCHED -> "Not Watched"
-    else -> sort.name ?: "Unknown"
+    com.stremio.core.models.LibraryWithFilters.Sort.LAST_WATCHED -> tr("Last Watched")
+    com.stremio.core.models.LibraryWithFilters.Sort.NAME -> tr("Name (A-Z)")
+    com.stremio.core.models.LibraryWithFilters.Sort.NAME_REVERSE -> tr("Name (Z-A)")
+    com.stremio.core.models.LibraryWithFilters.Sort.TIMES_WATCHED -> tr("Times Watched")
+    com.stremio.core.models.LibraryWithFilters.Sort.WATCHED -> tr("Watched")
+    com.stremio.core.models.LibraryWithFilters.Sort.NOT_WATCHED -> tr("Not Watched")
+    else -> sort.name ?: tr("Unknown")
 }
 
 /** The titles of the card at the top of Home: the first ones of its first catalog, as on every app. */
@@ -1494,7 +1502,7 @@ private fun TvSections(
         when (state.selectedSection) {
             MainSection.Discover -> TvBrowseScreen(
                 shelves = listOf(state.discoverCatalog.toTvShelf(key = "discover").copy(title = null)),
-                emptyText = state.discoverCatalog.error ?: "Nothing in this catalog.",
+                emptyText = state.discoverCatalog.error ?: tr("Nothing in this catalog."),
                 contentFocus = contentFocus,
                 onOpen = onOpenDetails,
                 onEndReached = onLoadMoreDiscover,
@@ -1505,7 +1513,7 @@ private fun TvSections(
                 shelves = state.library.items.groupBy { it.type }.map { (type, items) ->
                     TvShelf(key = type, title = typeLabel(type), items = items)
                 },
-                emptyText = "Add movies and series from details to build your library.",
+                emptyText = tr("Add movies and series from details to build your library."),
                 contentFocus = contentFocus,
                 onOpen = onOpenDetails,
                 filters = { TvLibraryFilters(state.libraryWithFilters, onSelectLibraryFilter) },
@@ -1521,7 +1529,7 @@ private fun TvSections(
                             onSeeAll = request?.let { { onOpenDiscoverCatalog(it, shelf.title) } },
                         )
                     },
-                    emptyText = "Install an add-on with catalogs to see films here.",
+                    emptyText = tr("Install an add-on with catalogs to see films here."),
                     contentFocus = contentFocus,
                     onOpen = onOpenDetails,
                     onShelfShown = { onShelfVisible(it - continueWatching.size) },
@@ -1538,11 +1546,11 @@ private fun isTvLayout(): Boolean = LocalIsTv.current && LocalConfiguration.curr
 
 internal fun typeLabel(type: String?): String {
     return when (val t = type?.lowercase()) {
-        null -> "All Types"
-        "movie" -> "Movies"
-        "series" -> "Series"
-        "anime" -> "Anime"
-        "channel" -> "Channels"
+        null -> tr("All Types")
+        "movie" -> tr("Movies")
+        "series" -> tr("Series")
+        "anime" -> tr("Anime")
+        "channel" -> tr("Channels")
         else -> t.replaceFirstChar { if (it.isLowerCase()) it.titlecase(java.util.Locale.ROOT) else it.toString() }
     }
 }
@@ -1667,7 +1675,7 @@ private fun LibraryFiltersRow(
             item {
                 val options = selectable.types.map { typeLabel(it.type) }
                 val selectedIndex = selectable.types.indexOfFirst { it.selected }
-                val selectedLabel = if (selectedIndex >= 0) options[selectedIndex] else "All Types"
+                val selectedLabel = if (selectedIndex >= 0) options[selectedIndex] else tr("All Types")
                 DropdownFilter(
                     label = selectedLabel,
                     options = options,
@@ -1683,7 +1691,7 @@ private fun LibraryFiltersRow(
             item {
                 val options = selectable.sorts.map { librarySortLabel(it.sort) }
                 val selectedIndex = selectable.sorts.indexOfFirst { it.selected }
-                val selectedLabel = if (selectedIndex >= 0) options[selectedIndex] else "Sort"
+                val selectedLabel = if (selectedIndex >= 0) options[selectedIndex] else tr("Sort")
                 DropdownFilter(
                     label = selectedLabel,
                     options = options,
@@ -1717,7 +1725,7 @@ private fun DiscoverFiltersRow(
             item {
                 val options = selectable.types.map { typeLabel(it.type) }
                 val selectedIndex = selectable.types.indexOfFirst { it.selected }
-                val selectedLabel = if (selectedIndex >= 0) options[selectedIndex] else "Type"
+                val selectedLabel = if (selectedIndex >= 0) options[selectedIndex] else tr("Type")
                 DropdownFilter(
                     label = selectedLabel,
                     options = options,
@@ -1731,9 +1739,9 @@ private fun DiscoverFiltersRow(
         // Catalogs dropdown
         if (selectable.catalogs.isNotEmpty()) {
             item {
-                val options = selectable.catalogs.map { it.name }
+                val options = selectable.catalogs.map { tr(it.name) }
                 val selectedIndex = selectable.catalogs.indexOfFirst { it.selected }
-                val selectedLabel = if (selectedIndex >= 0) options[selectedIndex] else "Catalog"
+                val selectedLabel = if (selectedIndex >= 0) options[selectedIndex] else tr("Catalog")
                 DropdownFilter(
                     label = selectedLabel,
                     options = options,
@@ -1748,9 +1756,9 @@ private fun DiscoverFiltersRow(
         selectable.extra.forEach { selectableExtra ->
             if (selectableExtra.options.isNotEmpty()) {
                 item {
-                    val options = selectableExtra.options.map { it.value ?: "All ${selectableExtra.name}s" }
+                    val options = selectableExtra.options.map { option -> option.value?.let { tr(it) } ?: tr("All %ss", tr(selectableExtra.name)) }
                     val selectedIndex = selectableExtra.options.indexOfFirst { it.selected }
-                    val selectedLabel = if (selectedIndex >= 0) options[selectedIndex] else "All ${selectableExtra.name}s"
+                    val selectedLabel = if (selectedIndex >= 0) options[selectedIndex] else tr("All %ss", tr(selectableExtra.name))
                     DropdownFilter(
                         label = selectedLabel,
                         options = options,
@@ -1765,12 +1773,54 @@ private fun DiscoverFiltersRow(
 }
 
 @Composable
+private fun AccountOfferDialog(state: AccountOfferUiState, onBring: () -> Unit, onLater: () -> Unit) {
+    val offer = state.offer ?: return
+    val from = if (offer.from == ServerSelectionStore.LOCAL_URL) tr("on this device") else tr("on the server %s", offer.from.substringAfter("://").substringBefore(':'))
+    val (locked, profiles) = offer.people.drop(1).partition { it.hasPin }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = { if (!state.isBringing) onLater() },
+        title = {
+            Text(text = tr("Bring your things along?"), color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        },
+        text = {
+            Text(
+                text = state.error ?: buildString {
+                    append(tr("The account you had %s has %s titles in its library. ", from, offer.people.sumOf { it.items }))
+                    append(tr("They can be added to this account, with where you stopped and your add-ons. "))
+                    if (profiles.isNotEmpty()) append(tr("Its profiles come too: %s. ", profiles.joinToString { it.name }))
+                    if (locked.isNotEmpty()) append(tr("With a PIN, these stay there: %s. ", locked.joinToString { it.name }))
+                    append(tr("Nothing is erased on either side."))
+                },
+                color = MutedText,
+                fontSize = 14.sp,
+            )
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = onBring, enabled = !state.isBringing) {
+                Text(
+                    text = if (state.isBringing) tr("Bringing…") else if (state.error != null) tr("Try again") else tr("Bring"),
+                    color = AccentPurple,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+        },
+        dismissButton = {
+            androidx.compose.material3.TextButton(onClick = onLater, enabled = !state.isBringing) {
+                Text(text = tr("Not now"), color = MutedText)
+            }
+        },
+        containerColor = DialogSurface,
+        shape = RoundedCornerShape(20.dp),
+    )
+}
+
+@Composable
 private fun InstallPermissionDialog(text: String, onAllow: () -> Unit, onLater: () -> Unit) {
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onLater,
         title = {
             Text(
-                text = "Allow Updates",
+                text = tr("Allow Updates"),
                 color = TextPrimary,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold
@@ -1779,12 +1829,12 @@ private fun InstallPermissionDialog(text: String, onAllow: () -> Unit, onLater: 
         text = { Text(text = text, color = MutedText, fontSize = 14.sp) },
         confirmButton = {
             androidx.compose.material3.TextButton(onClick = onAllow) {
-                Text(text = "Allow", color = AccentPurple, fontWeight = FontWeight.Bold)
+                Text(text = tr("Allow"), color = AccentPurple, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
             androidx.compose.material3.TextButton(onClick = onLater) {
-                Text(text = "Later", color = MutedText)
+                Text(text = tr("Later"), color = MutedText)
             }
         },
         containerColor = DialogSurface,

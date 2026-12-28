@@ -1,5 +1,6 @@
 package com.stremio.mobile.player
 
+import com.stremio.mobile.core.tr
 import android.content.Context
 import android.net.Uri
 import android.view.SurfaceHolder
@@ -92,7 +93,7 @@ class MpvStreamPlayer(
                     if (reachedEnd) {
                         publishState(error = null, ended = true)
                     } else {
-                        publishState(error = "Playback failed", ended = false)
+                        publishState(error = tr("Playback failed"), ended = false)
                     }
                 }
                 MPVLib.MpvEvent.MPV_EVENT_PLAYBACK_RESTART -> publishState(error = null, ended = false)

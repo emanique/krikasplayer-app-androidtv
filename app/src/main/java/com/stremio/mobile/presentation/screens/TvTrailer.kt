@@ -1,5 +1,6 @@
 package com.stremio.mobile.presentation.screens
 
+import com.stremio.mobile.core.tr
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -130,8 +131,8 @@ internal fun TvTrailer(youtubeIds: List<String>, onClose: () -> Unit) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Text("This trailer can't be played here.", color = TextPrimary, fontSize = 22.sp)
-                    Text("Press OK to try the YouTube app, or Back to return.", color = MutedText, fontSize = 16.sp)
+                    Text(tr("This trailer can't be played here."), color = TextPrimary, fontSize = 22.sp)
+                    Text(tr("Press OK to try the YouTube app, or Back to return."), color = MutedText, fontSize = 16.sp)
                 }
             } else {
                 AndroidView(factory = { player!! }, modifier = Modifier.fillMaxSize())
@@ -230,5 +231,5 @@ private fun openInYouTube(context: Context, youtubeId: String) {
             false
         }
     }
-    if (!isOpen) Toast.makeText(context, "The YouTube app is not installed.", Toast.LENGTH_LONG).show()
+    if (!isOpen) Toast.makeText(context, tr("The YouTube app is not installed."), Toast.LENGTH_LONG).show()
 }

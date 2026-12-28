@@ -1,5 +1,6 @@
 package com.stremio.mobile.player
 
+import com.stremio.mobile.core.tr
 import android.content.Context
 import android.net.Uri
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,7 +32,7 @@ class PlaybackManager(
         isLive: Boolean = false,
     ) {
         player?.release()
-        val fallbackMessage = if (engine == PlayerEngine.MPV) "MPV unavailable; using ExoPlayer." else null
+        val fallbackMessage = if (engine == PlayerEngine.MPV) tr("MPV unavailable; using ExoPlayer.") else null
         player = runCatching {
             PlayerFactory.create(context, engine, settings).also {
                 it.load(uri, startPositionMs, subtitles, preferredSubtitleLang, settings, convertedUri, isLive)

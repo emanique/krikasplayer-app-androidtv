@@ -32,6 +32,7 @@ class MainActivity : ComponentActivity() {
                     authRepository = app.container.authRepository,
                     accountSessions = app.container.accountSessions,
                     accountProfilesRepository = app.container.accountProfilesRepository,
+                    accountMove = app.container.accountMove,
                     boardRepository = app.container.boardRepository,
                     catalogRepository = app.container.catalogRepository,
                     addonRepository = app.container.addonRepository,

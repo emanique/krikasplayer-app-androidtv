@@ -1,5 +1,6 @@
 package com.stremio.mobile.player
 
+import com.stremio.mobile.core.tr
 import android.content.Context
 import android.graphics.Color
 import android.net.Uri
@@ -146,7 +147,7 @@ class ExoStreamPlayer(
             }
             if (error.errorCode in DECODING_ERRORS && switchToConvertedStream("decoding error")) return
             if (retryConvertedStream()) return
-            publishState(error = error.message ?: "Playback failed")
+            publishState(error = error.message ?: tr("Playback failed"))
         }
 
         override fun onTracksChanged(tracks: Tracks) {
@@ -499,9 +500,9 @@ class ExoStreamPlayer(
                 val label = format.label
                     ?: lang?.uppercase(Locale.ROOT)
                     ?: if (trackType == C.TRACK_TYPE_AUDIO) {
-                        "Track ${options.size + 1}"
+                        tr("Track %s", options.size + 1)
                     } else {
-                        "Subtitles ${options.size + 1}"
+                        tr("Subtitles %s", options.size + 1)
                     }
                 val optionType = if (trackType == C.TRACK_TYPE_AUDIO) PlayerTrackType.AUDIO else PlayerTrackType.SUBTITLE
                 options.add(

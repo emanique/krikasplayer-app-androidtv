@@ -1,5 +1,6 @@
 package com.stremio.mobile.presentation.screens
 
+import com.stremio.mobile.core.tr
 import com.stremio.mobile.presentation.components.tvInitialFocus
 import com.stremio.mobile.presentation.components.tvTextFieldKeys
 import androidx.activity.compose.BackHandler
@@ -122,9 +123,9 @@ fun AuthFlow(
         )
 
         AuthScreen.Server -> AuthFormScaffold(
-            title = "Server",
-            subtitle = "This device has a server of its own. With a central server at home, the account, the library " +
-                "and the films are the same on every screen.",
+            title = tr("Server"),
+            subtitle = tr("This device has a server of its own. With a central server at home, the account, the library ") +
+                tr("and the films are the same on every screen."),
             isLoading = false,
             error = (server as? StreamingServerState.Failed)?.let { formatServerErrorMessage(it.message) },
             onBack = { open(AuthScreen.Intro) },
@@ -135,7 +136,7 @@ fun AuthFlow(
                 onAdd = actions.onAddServer,
                 onRemove = actions.onRemoveServer,
             )
-            AuthButton(text = "Continue", onClick = { open(AuthScreen.Intro) })
+            AuthButton(text = tr("Continue"), onClick = { open(AuthScreen.Intro) })
         }
 
         AuthScreen.Login -> LoginScreen(
@@ -160,8 +161,8 @@ fun AuthFlow(
         )
 
         AuthScreen.AskReset -> AuthFormScaffold(
-            title = "New password",
-            subtitle = "The server writes a code that only who has access to it can read. It is good for one hour.",
+            title = tr("New password"),
+            subtitle = tr("The server writes a code that only who has access to it can read. It is good for one hour."),
             isLoading = isLoading,
             error = error,
             onBack = { open(AuthScreen.Login) },
@@ -178,10 +179,10 @@ fun AuthFlow(
             AuthTextField(
                 value = email,
                 onValueChange = { email = it },
-                label = "Email",
+                label = tr("Email"),
                 onDone = { if (isReady) ask() },
             )
-            AuthButton(text = "Get the code", enabled = isReady, onClick = ask)
+            AuthButton(text = tr("Get the code"), enabled = isReady, onClick = ask)
         }
 
         AuthScreen.Reset -> ResetScreen(
@@ -196,7 +197,7 @@ fun AuthFlow(
 }
 
 private fun serverName(selection: ServerSelection): String =
-    if (selection.isLocal) "this device" else selection.selected.substringAfter("://").substringBefore(':')
+    if (selection.isLocal) tr("this device") else selection.selected.substringAfter("://").substringBefore(':')
 
 @Composable
 private fun IntroScreen(
@@ -243,14 +244,14 @@ private fun IntroScreen(
             }
             if (!isTv) Spacer(modifier = Modifier.height(30.dp))
             Text(
-                text = "Your films, on every screen",
+                text = tr("Your films, on every screen"),
                 color = Color.White,
                 fontSize = if (isTv) 24.sp else 35.sp,
                 lineHeight = if (isTv) 30.sp else 40.sp,
                 fontWeight = FontWeight.Bold,
             )
             Text(
-                text = "What your home keeps and your add-ons bring, in one place",
+                text = tr("What your home keeps and your add-ons bring, in one place"),
                 color = DarkMutedText,
                 fontSize = if (isTv) 15.sp else 18.sp,
                 lineHeight = 24.sp,
@@ -266,43 +267,43 @@ private fun IntroScreen(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Server: ${serverName(serverSelection)}",
+                        text = tr("Server: %s", serverName(serverSelection)),
                         color = Color.White,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
                     )
                     Text(
                         text = when (server) {
-                            is StreamingServerState.Ready -> if (server.baseUrl.startsWith("https://")) "Connected, with its certificate" else "Ready"
+                            is StreamingServerState.Ready -> if (server.baseUrl.startsWith("https://")) tr("Connected, with its certificate") else tr("Ready")
                             is StreamingServerState.Failed -> formatServerErrorMessage(server.message)
-                            else -> "Connecting\u2026"
+                            else -> tr("Connecting…")
                         },
                         color = if (server is StreamingServerState.Failed) Color(0xFFFFC66D) else DarkMutedText,
                         fontSize = 13.sp,
                     )
                 }
-                ThemedTextButton(text = "Change", onClick = onServer)
+                ThemedTextButton(text = tr("Change"), onClick = onServer)
             }
             val isReady = server is StreamingServerState.Ready && !isLoading
             // On a server where nobody has an account, making the first one comes first.
             if (hasAccounts == false) {
-                AuthButton(text = "Create the first account", enabled = isReady, isMain = true, onClick = onSignup)
+                AuthButton(text = tr("Create the first account"), enabled = isReady, isMain = true, onClick = onSignup)
                 Text(
-                    text = "The first account is the main one of this server. More can be added later.",
+                    text = tr("The first account is the main one of this server. More can be added later."),
                     color = DarkMutedText,
                     fontSize = 14.sp,
                 )
             } else {
-                AuthButton(text = "Log in", enabled = isReady, isMain = true, onClick = onLogin)
+                AuthButton(text = tr("Log in"), enabled = isReady, isMain = true, onClick = onLogin)
                 AuthButton(
-                    text = "Create an account",
+                    text = tr("Create an account"),
                     containerColor = Color(0x33FFFFFF),
                     enabled = isReady,
                     onClick = onSignup,
                 )
             }
             if (error != null) {
-                Text(text = error, color = Color(0xFFFFC66D), fontSize = 14.sp, lineHeight = 19.sp)
+                Text(text = tr(error), color = Color(0xFFFFC66D), fontSize = 14.sp, lineHeight = 19.sp)
             }
         }
     }
@@ -330,8 +331,8 @@ private fun LoginScreen(
     }
 
     AuthFormScaffold(
-        title = "Log in",
-        subtitle = "With the account you have on $serverName.",
+        title = tr("Log in"),
+        subtitle = tr("With the account you have on %s.", serverName),
         isLoading = isLoading,
         error = error,
         onBack = onBack,
@@ -339,24 +340,24 @@ private fun LoginScreen(
         AuthTextField(
             value = email,
             onValueChange = onEmailChange,
-            label = "Email",
+            label = tr("Email"),
             modifier = Modifier.semantics { contentType = ContentType.EmailAddress }
         )
         AuthTextField(
             value = password,
             onValueChange = { password = it },
-            label = "Password",
+            label = tr("Password"),
             isPassword = true,
             modifier = Modifier.semantics { contentType = ContentType.Password },
             onDone = ::submit,
         )
         AuthButton(
-            text = if (isLoading) "Logging in..." else "Log in",
+            text = if (isLoading) tr("Logging in...") else tr("Log in"),
             enabled = !isLoading,
             onClick = ::submit,
         )
-        TextLink(text = "Forgot the password?", onClick = onForgot)
-        TextLink(text = "Don't have an account? Create one", onClick = onSignup)
+        TextLink(text = tr("Forgot the password?"), onClick = onForgot)
+        TextLink(text = tr("Don't have an account? Create one"), onClick = onSignup)
     }
 }
 
@@ -377,7 +378,7 @@ private fun SignupScreen(
 
     fun submit() {
         if (isLoading) return
-        localError = if (password != passwordConfirm) "Passwords do not match" else null
+        localError = if (password != passwordConfirm) tr("Passwords do not match") else null
         if (localError == null) {
             autofillManager?.commit()
             onSubmit(email, password)
@@ -385,8 +386,8 @@ private fun SignupScreen(
     }
 
     AuthFormScaffold(
-        title = "Create an account",
-        subtitle = "It exists only on $serverName. The email is just the name to log in: nothing is sent to it.",
+        title = tr("Create an account"),
+        subtitle = tr("It exists only on %s. The email is just the name to log in: nothing is sent to it.", serverName),
         isLoading = isLoading,
         error = localError ?: error,
         onBack = onBack,
@@ -394,30 +395,30 @@ private fun SignupScreen(
         AuthTextField(
             value = email,
             onValueChange = { email = it },
-            label = "Email",
+            label = tr("Email"),
             modifier = Modifier.semantics { contentType = ContentType.EmailAddress }
         )
         AuthTextField(
             value = password,
             onValueChange = { password = it },
-            label = "Password",
+            label = tr("Password"),
             isPassword = true,
             modifier = Modifier.semantics { contentType = ContentType.NewPassword }
         )
         AuthTextField(
             value = passwordConfirm,
             onValueChange = { passwordConfirm = it },
-            label = "Confirm password",
+            label = tr("Confirm password"),
             isPassword = true,
             modifier = Modifier.semantics { contentType = ContentType.NewPassword },
             onDone = ::submit,
         )
         AuthButton(
-            text = if (isLoading) "Creating account..." else "Create account",
+            text = if (isLoading) tr("Creating account...") else tr("Create account"),
             enabled = !isLoading,
             onClick = ::submit,
         )
-        TextLink(text = "Already have an account? Log in", onClick = onLogin)
+        TextLink(text = tr("Already have an account? Log in"), onClick = onLogin)
     }
 }
 
@@ -437,32 +438,32 @@ private fun ResetScreen(
 
     fun submit() {
         if (isLoading || typedCode.isBlank()) return
-        localError = if (password != passwordConfirm) "Passwords do not match" else null
+        localError = if (password != passwordConfirm) tr("Passwords do not match") else null
         if (localError == null) onSubmit(typedCode, password)
     }
 
     AuthFormScaffold(
-        title = "New password",
+        title = tr("New password"),
         subtitle = if (code != null) {
-            "This device has the server, so the code is already here."
+            tr("This device has the server, so the code is already here.")
         } else {
-            "If there is an account with that email, the code is in this file of the server: $file"
+            tr("If there is an account with that email, the code is in this file of the server: %s", file)
         },
         isLoading = isLoading,
         error = localError ?: error,
         onBack = onBack,
     ) {
-        AuthTextField(value = typedCode, onValueChange = { typedCode = it }, label = "Code")
-        AuthTextField(value = password, onValueChange = { password = it }, label = "New password", isPassword = true)
+        AuthTextField(value = typedCode, onValueChange = { typedCode = it }, label = tr("Code"))
+        AuthTextField(value = password, onValueChange = { password = it }, label = tr("New password"), isPassword = true)
         AuthTextField(
             value = passwordConfirm,
             onValueChange = { passwordConfirm = it },
-            label = "Confirm password",
+            label = tr("Confirm password"),
             isPassword = true,
             onDone = ::submit,
         )
         AuthButton(
-            text = "Change the password",
+            text = tr("Change the password"),
             enabled = !isLoading && typedCode.isNotBlank(),
             onClick = ::submit,
         )
@@ -491,7 +492,7 @@ private fun AuthFormScaffold(
         item {
             // The remote control has a Back key.
             if (!LocalIsTv.current) {
-                TextLink(text = "Back", onClick = onBack)
+                TextLink(text = tr("Back"), onClick = onBack)
                 Spacer(modifier = Modifier.height(42.dp))
                 StremioMark(modifier = Modifier.size(46.dp))
                 Spacer(modifier = Modifier.height(34.dp))
@@ -516,7 +517,7 @@ private fun AuthFormScaffold(
                 // Above the fields: under them it is hidden by the keyboard.
                 if (error != null) {
                     Text(
-                        text = error,
+                        text = tr(error),
                         color = Color(0xFFFFC66D),
                         fontSize = 14.sp,
                         lineHeight = 19.sp,
@@ -574,7 +575,7 @@ private fun AuthTextField(
                 IconButton(onClick = { isShown = !isShown }, modifier = Modifier.focusProperties { canFocus = false }) {
                     Icon(
                         imageVector = if (isShown) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
-                        contentDescription = if (isShown) "Hide password" else "Show password",
+                        contentDescription = if (isShown) tr("Hide password") else tr("Show password"),
                         tint = DarkMutedText,
                     )
                 }

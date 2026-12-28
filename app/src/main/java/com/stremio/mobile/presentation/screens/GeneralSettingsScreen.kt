@@ -1,5 +1,6 @@
 package com.stremio.mobile.presentation.screens
 
+import com.stremio.mobile.core.tr
 import com.stremio.mobile.BuildConfig
 import com.stremio.mobile.core.theme.TextPrimary
 import android.content.Context
@@ -52,10 +53,10 @@ fun GeneralSettingsScreen(
         modifier = Modifier.padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        SettingsHeader(title = "General Settings", onBack = onBack)
+        SettingsHeader(title = tr("General Settings"), onBack = onBack)
 
         Text(
-            text = "LINKS",
+            text = tr("LINKS"),
             color = MutedText,
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
@@ -67,8 +68,8 @@ fun GeneralSettingsScreen(
         Column(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            SettingsLinkRow(title = "Licences and credits", url = "https://github.com/${BuildConfig.RELEASES_REPO}/blob/main/THIRD-PARTY.md")
-            SettingsClickRow(title = "App Privacy Policy", onClick = { showAppPrivacyDialog = true })
+            SettingsLinkRow(title = tr("Licences and credits"), url = "https://github.com/${BuildConfig.RELEASES_REPO}/blob/main/THIRD-PARTY.md")
+            SettingsClickRow(title = tr("App Privacy Policy"), onClick = { showAppPrivacyDialog = true })
         }
 
         if (showAppPrivacyDialog) {
@@ -123,7 +124,7 @@ fun PrivacyPolicyDialog(onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = "App Privacy Policy",
+                text = tr("App Privacy Policy"),
                 color = TextPrimary,
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp
@@ -138,25 +139,25 @@ fun PrivacyPolicyDialog(onDismiss: () -> Unit) {
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "Your account, your library and your history stay on the server you chose. Please read our practices below:",
+                        text = tr("Your account, your library and your history stay on the server you chose. Please read our practices below:"),
                         color = TextPrimary,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium
                     )
                     
                     PrivacyBulletPoint(
-                        title = "1. Nothing Is Collected",
-                        description = "This app sends no usage statistics and no crash reports."
+                        title = tr("1. Nothing Is Collected"),
+                        description = tr("This app sends no usage statistics and no crash reports.")
                     )
                     PrivacyBulletPoint(
-                        title = "2. Add-ons",
-                        description = "The add-ons and the sources you install are services of other people. They get the title you open and your network address, as any site does."
+                        title = tr("2. Add-ons"),
+                        description = tr("The add-ons and the sources you install are services of other people. They get the title you open and your network address, as any site does.")
                     )
                 }
         },
         confirmButton = {
             ThemedButton(
-                text = "Dismiss",
+                text = tr("Dismiss"),
                 onClick = onDismiss,
                 containerColor = AccentPurple
             )

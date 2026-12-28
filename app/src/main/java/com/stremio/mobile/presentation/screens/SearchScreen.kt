@@ -1,5 +1,6 @@
 package com.stremio.mobile.presentation.screens
 
+import com.stremio.mobile.core.tr
 import com.stremio.mobile.presentation.components.tvTextFieldKeys
 import com.stremio.mobile.presentation.components.LocalIsTv
 import com.stremio.mobile.presentation.components.tvSkipFocus
@@ -130,7 +131,7 @@ fun SearchResultsScreen(
         ) {
             ThemedIconButton(
                 imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                contentDescription = "Back",
+                contentDescription = tr("Back"),
                 onClick = onBack,
                 modifier = Modifier
                     .tvSkipFocus()
@@ -149,7 +150,7 @@ fun SearchResultsScreen(
                     .focusRequester(focusRequester),
                 placeholder = {
                     Text(
-                        text = "Search movies, series, anime…",
+                        text = tr("Search movies, series, anime…"),
                         color = MutedText,
                         fontSize = 13.sp,
                         maxLines = 1,
@@ -190,7 +191,7 @@ fun SearchResultsScreen(
             results.items.isEmpty() -> {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
-                        text = results.error ?: "No results for \"$query\".",
+                        text = results.error ?: tr("No results for \"%s\".", query),
                         color = MutedText,
                         fontSize = 15.sp,
                         modifier = Modifier.padding(horizontal = ScreenGutter),

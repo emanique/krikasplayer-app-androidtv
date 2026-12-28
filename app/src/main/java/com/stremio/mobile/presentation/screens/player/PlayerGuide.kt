@@ -1,5 +1,6 @@
 package com.stremio.mobile.presentation.screens.player
 
+import com.stremio.mobile.core.tr
 import android.text.format.DateFormat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -89,7 +90,7 @@ fun PlayerGuide(guide: ChannelGuide?, isLoading: Boolean, onDismiss: () -> Unit)
                         Programmes(programmes, shown, now) { chosen = it }
                     }
                     isLoading -> Centered { CircularProgressIndicator(color = AccentPurple) }
-                    else -> Centered { Text(text = "No schedule", color = DarkMutedText, fontSize = 14.sp) }
+                    else -> Centered { Text(text = tr("No schedule"), color = DarkMutedText, fontSize = 14.sp) }
                 }
             }
         }
@@ -134,7 +135,7 @@ private fun ShownProgramme(guide: ChannelGuide?, programme: Programme, now: Long
         )
         val left = ((programme.endMs - now + 59_999) / 60_000).takeIf { programme.isOn(now) }
         Text(
-            text = listOfNotNull(dayLabel(programme.startMs, now), hours(programme), left?.let { "$it min left" })
+            text = listOfNotNull(dayLabel(programme.startMs, now), hours(programme), left?.let { tr("%s min left", it) })
                 .joinToString(" • "),
             color = DarkMutedText,
             fontSize = 12.sp,
@@ -223,7 +224,7 @@ private fun ProgrammeProgress(programme: Programme, now: Long) {
 @Composable
 internal fun LiveBadge(isAtEdge: Boolean) {
     Text(
-        text = "LIVE",
+        text = tr("LIVE"),
         color = Color.White,
         fontSize = 11.sp,
         fontWeight = FontWeight.Bold,
@@ -256,10 +257,10 @@ private fun dayLabel(timeMs: Long, now: Long): String {
         set(Calendar.MINUTE, 0)
     }.timeInMillis / DAY_MS
     return when (dayOf(timeMs) - dayOf(now)) {
-        0L -> "Today"
-        1L -> "Tomorrow"
-        -1L -> "Yesterday"
-        else -> SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(Date(timeMs))
+        0L -> tr("Today")
+        1L -> tr("Tomorrow")
+        -1L -> tr("Yesterday")
+        else -> SimpleDateFormat("EEEE, d MMMM", com.stremio.mobile.core.AppLanguage.locale).format(Date(timeMs))
     }
 }
 

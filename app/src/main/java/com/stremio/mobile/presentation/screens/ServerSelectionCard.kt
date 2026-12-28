@@ -1,5 +1,6 @@
 package com.stremio.mobile.presentation.screens
 
+import com.stremio.mobile.core.tr
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -62,9 +63,9 @@ fun ServerSelectionCard(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Text("Streaming server", color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text(tr("Streaming server"), color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             Text(
-                "Where your account, your library and the films are.",
+                tr("Where your account, your library and the films are."),
                 color = MutedText,
                 fontSize = 12.sp,
             )
@@ -77,8 +78,8 @@ fun ServerSelectionCard(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = when (url) {
-                                ServerSelectionStore.LOCAL_URL -> "This device"
-                                else -> "Central server"
+                                ServerSelectionStore.LOCAL_URL -> tr("This device")
+                                else -> tr("Central server")
                             },
                             color = if (inUse) AccentPurple else TextPrimary,
                             fontSize = 14.sp,
@@ -87,11 +88,11 @@ fun ServerSelectionCard(
                         Text(url, color = MutedText, fontSize = 11.sp)
                     }
                     if (inUse) {
-                        Text("In use", color = AccentPurple, fontSize = 13.sp, modifier = Modifier.padding(start = 8.dp))
+                        Text(tr("In use"), color = AccentPurple, fontSize = 13.sp, modifier = Modifier.padding(start = 8.dp))
                     } else {
-                        ThemedTextButton(text = "Use", onClick = { onUse(url) })
+                        ThemedTextButton(text = tr("Use"), onClick = { onUse(url) })
                         if (url != ServerSelectionStore.LOCAL_URL) {
-                            ThemedTextButton(text = "Delete", onClick = { onRemove(url) })
+                            ThemedTextButton(text = tr("Delete"), onClick = { onRemove(url) })
                         }
                     }
                 }
@@ -104,10 +105,10 @@ fun ServerSelectionCard(
                     isInvalid = false
                 },
                 modifier = Modifier.tvTextFieldKeys().fillMaxWidth(),
-                label = { Text("Add streaming server") },
+                label = { Text(tr("Add streaming server")) },
                 placeholder = { Text("http://192.168.1.10:11470", color = MutedText) },
                 supportingText = if (isInvalid) {
-                    { Text("This is not a valid http or https address.") }
+                    { Text(tr("This is not a valid http or https address.")) }
                 } else {
                     null
                 },
@@ -133,7 +134,7 @@ fun ServerSelectionCard(
                 enabled = newServer.isNotBlank(),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text("Save")
+                Text(tr("Save"))
             }
         }
     }
@@ -182,11 +183,11 @@ private fun NetworkSearch(selection: ServerSelection, onUse: (String) -> Unit) {
             .focusProperties { if (firstOther != null) down = firstUse }
             .fillMaxWidth(),
     ) {
-        Text(if (isSearching) "Searching the network\u2026" else "Search for servers on the network")
+        Text(if (isSearching) tr("Searching the network…") else tr("Search for servers on the network"))
     }
     val message = when {
-        isRefused -> "Without the local network permission the app cannot look for servers."
-        found?.isEmpty() == true -> "No central server found. It has to be on and on the same network as this device."
+        isRefused -> tr("Without the local network permission the app cannot look for servers.")
+        found?.isEmpty() == true -> tr("No central server found. It has to be on and on the same network as this device.")
         else -> null
     }
     if (message != null) Text(message, color = MutedText, fontSize = 12.sp)
@@ -204,10 +205,10 @@ private fun NetworkSearch(selection: ServerSelection, onUse: (String) -> Unit) {
                 Text(address, color = MutedText, fontSize = 11.sp)
             }
             if (inUse) {
-                Text("In use", color = AccentPurple, fontSize = 13.sp, modifier = Modifier.padding(start = 8.dp))
+                Text(tr("In use"), color = AccentPurple, fontSize = 13.sp, modifier = Modifier.padding(start = 8.dp))
             } else {
                 ThemedTextButton(
-                    text = "Use",
+                    text = tr("Use"),
                     onClick = {
                         // This button goes away: without this the focus would jump to the menu.
                         searchButton.requestFocus()

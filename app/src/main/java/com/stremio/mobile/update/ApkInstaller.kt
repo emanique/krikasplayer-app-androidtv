@@ -1,5 +1,6 @@
 package com.stremio.mobile.update
 
+import com.stremio.mobile.core.tr
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -31,7 +32,7 @@ class ApkInstaller(private val context: Context) {
                 continue
             }
         }
-        throw IllegalStateException("Open the Android settings and allow KriKas Player to install apps.")
+        throw IllegalStateException(tr("Open the Android settings and allow KriKas Player to install apps."))
     }
 
     fun install(file: File) {

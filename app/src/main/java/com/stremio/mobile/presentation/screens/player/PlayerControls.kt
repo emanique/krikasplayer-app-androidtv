@@ -1,5 +1,6 @@
 package com.stremio.mobile.presentation.screens.player
 
+import com.stremio.mobile.core.tr
 import androidx.compose.ui.focus.focusRequester
 import com.stremio.mobile.presentation.components.tvIndicationOr
 import com.stremio.mobile.presentation.components.tvSliderKeys
@@ -220,7 +221,7 @@ fun ClassicPlayerControls(
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                        contentDescription = "Back",
+                        contentDescription = tr("Back"),
                         tint = Color.White
                     )
                 }
@@ -246,7 +247,7 @@ fun ClassicPlayerControls(
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.FastRewind,
-                            contentDescription = "Rewind 10s",
+                            contentDescription = tr("Rewind 10s"),
                             tint = Color.White,
                             modifier = Modifier.size(20.dp)
                         )
@@ -261,7 +262,7 @@ fun ClassicPlayerControls(
                     ) {
                         Icon(
                             imageVector = if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                            contentDescription = if (state.isPlaying) "Pause" else "Play",
+                            contentDescription = if (state.isPlaying) tr("Pause") else tr("Play"),
                             tint = OnAccent,
                             modifier = Modifier.size(30.dp)
                         )
@@ -276,7 +277,7 @@ fun ClassicPlayerControls(
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.FastForward,
-                            contentDescription = "Forward 10s",
+                            contentDescription = tr("Forward 10s"),
                             tint = Color.White,
                             modifier = Modifier.size(20.dp)
                         )
@@ -319,7 +320,7 @@ fun ClassicPlayerControls(
                         ) {
                             Icon(
                                 imageVector = if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                                contentDescription = if (state.isPlaying) "Pause" else "Play",
+                                contentDescription = if (state.isPlaying) tr("Pause") else tr("Play"),
                                 tint = OnAccent,
                                 modifier = Modifier.size(24.dp)
                             )
@@ -328,7 +329,7 @@ fun ClassicPlayerControls(
                         if (state.canRestart) {
                             PlayerIconButton(
                                 imageVector = Icons.Outlined.Replay,
-                                contentDescription = "Watch from the beginning",
+                                contentDescription = tr("Watch from the beginning"),
                                 enabled = true,
                                 onClick = actions.onRestart,
                             )
@@ -344,7 +345,7 @@ fun ClassicPlayerControls(
                             ) {
                                 Icon(
                                     imageVector = Icons.Filled.SkipNext,
-                                    contentDescription = "Next episode",
+                                    contentDescription = tr("Next episode"),
                                     tint = if (state.isNextEpisodeLoading) DarkMutedText else Color.White,
                                     modifier = Modifier.size(26.dp)
                                 )
@@ -366,7 +367,7 @@ fun ClassicPlayerControls(
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = "Episodes",
+                                    text = tr("Episodes"),
                                     color = Color.White,
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Bold
@@ -389,7 +390,7 @@ fun ClassicPlayerControls(
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = "Guide",
+                                    text = tr("Guide"),
                                     color = Color.White,
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Bold
@@ -405,7 +406,7 @@ fun ClassicPlayerControls(
                         ) {
                             Icon(
                                 imageVector = volumeIcon(state),
-                                contentDescription = "Mute Toggle",
+                                contentDescription = tr("Mute Toggle"),
                                 tint = Color.White,
                                 modifier = Modifier.size(24.dp)
                             )
@@ -426,7 +427,7 @@ fun ClassicPlayerControls(
                             ) {
                                 Icon(
                                     imageVector = Icons.Outlined.Info,
-                                    contentDescription = "Torrent Stats",
+                                    contentDescription = tr("Torrent Stats"),
                                     tint = Color.White,
                                     modifier = Modifier.size(22.dp)
                                 )
@@ -441,7 +442,7 @@ fun ClassicPlayerControls(
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.Speed,
-                                contentDescription = "Playback Speed",
+                                contentDescription = tr("Playback Speed"),
                                 tint = Color.White,
                                 modifier = Modifier.size(18.dp)
                             )
@@ -456,14 +457,14 @@ fun ClassicPlayerControls(
 
                         PlayerIconButton(
                             imageVector = Icons.Outlined.Subtitles,
-                            contentDescription = "Subtitles",
+                            contentDescription = tr("Subtitles"),
                             enabled = state.canSelectSubtitles,
                             onClick = actions.onShowSubtitles,
                         )
 
                         PlayerIconButton(
                             imageVector = Icons.Outlined.Audiotrack,
-                            contentDescription = "Audio Tracks",
+                            contentDescription = tr("Audio Tracks"),
                             enabled = state.canSelectAudio,
                             onClick = actions.onShowAudio,
                         )
@@ -476,7 +477,7 @@ fun ClassicPlayerControls(
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.AspectRatio,
-                                contentDescription = "Aspect Ratio",
+                                contentDescription = tr("Aspect Ratio"),
                                 tint = Color.White,
                                 modifier = Modifier.size(18.dp)
                             )
@@ -492,7 +493,7 @@ fun ClassicPlayerControls(
                         if (state.canPictureInPicture) {
                             PlayerIconButton(
                                 imageVector = Icons.Outlined.PictureInPictureAlt,
-                                contentDescription = "Picture in picture",
+                                contentDescription = tr("Picture in picture"),
                                 enabled = true,
                                 onClick = actions.onPictureInPicture,
                             )
@@ -500,7 +501,7 @@ fun ClassicPlayerControls(
 
                         PlayerIconButton(
                             imageVector = Icons.Outlined.MoreVert,
-                            contentDescription = "More",
+                            contentDescription = tr("More"),
                             enabled = true,
                             onClick = actions.onShowOptions,
                         )
@@ -553,7 +554,7 @@ fun ModernPlayerControls(
                         if (state.canRestart) {
                             SpringGlassIconButton(
                                 imageVector = Icons.Outlined.Replay,
-                                contentDescription = "Watch from the beginning",
+                                contentDescription = tr("Watch from the beginning"),
                                 backdrop = backdrop,
                                 glassEffectsMode = glassEffectsMode,
                                 size = 38,
@@ -563,7 +564,7 @@ fun ModernPlayerControls(
 
                         SpringGlassIconButton(
                             imageVector = Icons.Outlined.FastRewind,
-                            contentDescription = "Rewind 10s",
+                            contentDescription = tr("Rewind 10s"),
                             backdrop = backdrop,
                             glassEffectsMode = glassEffectsMode,
                             size = 38,
@@ -619,7 +620,7 @@ fun ModernPlayerControls(
                             ) {
                                 Icon(
                                     imageVector = if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                                    contentDescription = if (state.isPlaying) "Pause" else "Play",
+                                    contentDescription = if (state.isPlaying) tr("Pause") else tr("Play"),
                                     tint = OnAccent,
                                     modifier = Modifier.size(28.dp),
                                 )
@@ -629,7 +630,7 @@ fun ModernPlayerControls(
 
                     SpringGlassIconButton(
                         imageVector = Icons.Outlined.FastForward,
-                        contentDescription = "Forward 10s",
+                        contentDescription = tr("Forward 10s"),
                         backdrop = backdrop,
                         glassEffectsMode = glassEffectsMode,
                         size = 38,
@@ -647,7 +648,7 @@ fun ModernPlayerControls(
                     if (state.hasNextEpisode) {
                         SpringGlassIconButton(
                             imageVector = Icons.Filled.SkipNext,
-                            contentDescription = "Next episode",
+                            contentDescription = tr("Next episode"),
                             backdrop = backdrop,
                             glassEffectsMode = glassEffectsMode,
                             size = 38,
@@ -728,7 +729,7 @@ private fun ModernTopPill(
             IconButton(onClick = actions.onBack, modifier = Modifier.size(40.dp)) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                    contentDescription = "Back",
+                    contentDescription = tr("Back"),
                     tint = Color.White,
                 )
             }
@@ -745,7 +746,7 @@ private fun ModernTopPill(
                 IconButton(onClick = { moreExpanded = true }, modifier = Modifier.size(40.dp)) {
                     Icon(
                         imageVector = Icons.Outlined.MoreVert,
-                        contentDescription = "More",
+                        contentDescription = tr("More"),
                         tint = Color.White,
                     )
                 }
@@ -756,7 +757,7 @@ private fun ModernTopPill(
                 ) {
                     if (state.hasGuide) {
                         DropdownMenuItem(
-                            text = { Text("Guide", color = Color.White) },
+                            text = { Text(tr("Guide"), color = Color.White) },
                             leadingIcon = {
                                 Icon(Icons.Outlined.CalendarMonth, contentDescription = null, tint = Color.White)
                             },
@@ -768,7 +769,7 @@ private fun ModernTopPill(
                     }
                     if (state.hasEpisodes) {
                         DropdownMenuItem(
-                            text = { Text("Episodes", color = Color.White) },
+                            text = { Text(tr("Episodes"), color = Color.White) },
                             leadingIcon = {
                                 Icon(Icons.Outlined.VideoLibrary, contentDescription = null, tint = Color.White)
                             },
@@ -780,7 +781,7 @@ private fun ModernTopPill(
                     }
                     if (state.canSelectSubtitles) {
                         DropdownMenuItem(
-                            text = { Text("Subtitles", color = Color.White) },
+                            text = { Text(tr("Subtitles"), color = Color.White) },
                             leadingIcon = {
                                 Icon(Icons.Outlined.Subtitles, contentDescription = null, tint = Color.White)
                             },
@@ -792,7 +793,7 @@ private fun ModernTopPill(
                     }
                     if (state.canSelectAudio) {
                         DropdownMenuItem(
-                            text = { Text("Audio Tracks", color = Color.White) },
+                            text = { Text(tr("Audio Tracks"), color = Color.White) },
                             leadingIcon = {
                                 Icon(Icons.Outlined.Audiotrack, contentDescription = null, tint = Color.White)
                             },
@@ -803,7 +804,7 @@ private fun ModernTopPill(
                         )
                     }
                     DropdownMenuItem(
-                        text = { Text("Speed: ${speedLabel(state.currentSpeed)}", color = Color.White) },
+                        text = { Text(tr("Speed: %s", speedLabel(state.currentSpeed)), color = Color.White) },
                         leadingIcon = {
                             Icon(Icons.Outlined.Speed, contentDescription = null, tint = Color.White)
                         },
@@ -813,7 +814,7 @@ private fun ModernTopPill(
                         },
                     )
                     DropdownMenuItem(
-                        text = { Text("Aspect: ${resizeLabel(state.resizeMode)}", color = Color.White) },
+                        text = { Text(tr("Aspect: %s", resizeLabel(state.resizeMode)), color = Color.White) },
                         leadingIcon = {
                             Icon(Icons.Outlined.AspectRatio, contentDescription = null, tint = Color.White)
                         },
@@ -823,7 +824,7 @@ private fun ModernTopPill(
                         },
                     )
                     DropdownMenuItem(
-                        text = { Text(if (state.isMuted) "Unmute" else "Mute", color = Color.White) },
+                        text = { Text(if (state.isMuted) tr("Unmute") else tr("Mute"), color = Color.White) },
                         leadingIcon = {
                             Icon(volumeIcon(state), contentDescription = null, tint = Color.White)
                         },
@@ -834,7 +835,7 @@ private fun ModernTopPill(
                     )
                     if (state.canPictureInPicture) {
                         DropdownMenuItem(
-                            text = { Text("Picture in picture", color = Color.White) },
+                            text = { Text(tr("Picture in picture"), color = Color.White) },
                             leadingIcon = {
                                 Icon(Icons.Outlined.PictureInPictureAlt, contentDescription = null, tint = Color.White)
                             },
@@ -845,7 +846,7 @@ private fun ModernTopPill(
                         )
                     }
                     DropdownMenuItem(
-                        text = { Text("Stream options", color = Color.White) },
+                        text = { Text(tr("Stream options"), color = Color.White) },
                         leadingIcon = {
                             Icon(Icons.Outlined.Link, contentDescription = null, tint = Color.White)
                         },
@@ -858,7 +859,7 @@ private fun ModernTopPill(
                         DropdownMenuItem(
                             text = {
                                 Text(
-                                    text = if (state.isStatsVisible) "Hide statistics" else "Show statistics",
+                                    text = if (state.isStatsVisible) tr("Hide statistics") else tr("Show statistics"),
                                     color = Color.White,
                                 )
                             },
@@ -1110,7 +1111,7 @@ private fun GoLiveButton(state: PlayerControlsState, actions: PlayerControlsActi
         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
         modifier = Modifier.height(30.dp),
     ) {
-        Text(text = "Go live", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Text(text = tr("Go live"), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -1127,7 +1128,7 @@ private fun TimeLabel(positionMs: Long, state: PlayerControlsState, modifier: Mo
             TimeLabelMode.REMAINING -> "-" + formatTime(remainingMs)
             TimeLabelMode.ENDS_AT -> {
                 val now by rememberNow()
-                "Ends at ${timeOfDay(now + (remainingMs / state.currentSpeed.coerceAtLeast(0.1f)).toLong())}"
+                tr("Ends at %s", timeOfDay(now + (remainingMs / state.currentSpeed.coerceAtLeast(0.1f)).toLong()))
             }
         },
         color = Color.White.copy(alpha = 0.8f),
@@ -1333,9 +1334,9 @@ private fun volumeIcon(state: PlayerControlsState): ImageVector {
 }
 
 private fun resizeLabel(mode: PlayerResizeMode): String = when (mode) {
-    PlayerResizeMode.FIT -> "Fit"
-    PlayerResizeMode.STRETCH -> "Stretch"
-    PlayerResizeMode.ZOOM -> "Zoom"
+    PlayerResizeMode.FIT -> tr("Fit")
+    PlayerResizeMode.STRETCH -> tr("Stretch")
+    PlayerResizeMode.ZOOM -> tr("Zoom")
 }
 
 private fun formatTime(ms: Long): String {

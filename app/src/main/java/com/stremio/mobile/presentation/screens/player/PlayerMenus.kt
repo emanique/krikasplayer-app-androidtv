@@ -1,5 +1,6 @@
 package com.stremio.mobile.presentation.screens.player
 
+import com.stremio.mobile.core.tr
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -102,7 +103,7 @@ fun PlayerMenu(title: String, items: List<PlayerMenuItem>, onDismiss: () -> Unit
                             modifier = Modifier.weight(1f).padding(vertical = 5.dp),
                         )
                         if (item.isSelected) {
-                            Icon(Icons.Outlined.Check, contentDescription = "Selected", tint = color, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Outlined.Check, contentDescription = tr("Selected"), tint = color, modifier = Modifier.size(18.dp))
                         }
                     }
                 }
@@ -114,7 +115,7 @@ fun PlayerMenu(title: String, items: List<PlayerMenuItem>, onDismiss: () -> Unit
 @Composable
 fun SpeedMenu(speed: Float, onSelect: (Float) -> Unit, onDismiss: () -> Unit) {
     PlayerMenu(
-        title = "Playback speed",
+        title = tr("Playback speed"),
         items = PLAYBACK_SPEEDS.map { option ->
             PlayerMenuItem(speedLabel(option), isSelected = abs(option - speed) < 0.01f) { onSelect(option) }
         },
@@ -128,38 +129,38 @@ fun StreamOptionsMenu(links: StreamLinks?, subtitleUrl: String?, onLeavingPlayer
     val context = LocalContext.current
     fun say(text: String) = Toast.makeText(context, text, Toast.LENGTH_LONG).show()
     fun copy(value: String) {
-        context.copyLink("Stream", value)
-        say("Copied")
+        context.copyLink(tr("Stream"), value)
+        say(tr("Copied"))
     }
     fun download(url: String, fileName: String) {
         val hasStarted = runCatching { context.downloadFile(url, fileName) }.isSuccess
-        say(if (hasStarted) "Downloading $fileName" else "This device could not start the download.")
+        say(if (hasStarted) tr("Downloading %s", fileName) else tr("This device could not start the download."))
     }
     val items = buildList {
         if (links == null) return@buildList
-        add(PlayerMenuItem("Copy stream link", Icons.Outlined.Link) { copy(links.url) })
+        add(PlayerMenuItem(tr("Copy stream link"), Icons.Outlined.Link) { copy(links.url) })
         links.magnet?.let { magnet ->
-            add(PlayerMenuItem("Copy magnet link", Icons.Outlined.Link) { copy(magnet) })
+            add(PlayerMenuItem(tr("Copy magnet link"), Icons.Outlined.Link) { copy(magnet) })
         }
         if (links.canDownload) {
-            add(PlayerMenuItem("Download video", Icons.Outlined.Download) { download(links.url, links.fileName) })
+            add(PlayerMenuItem(tr("Download video"), Icons.Outlined.Download) { download(links.url, links.fileName) })
         }
         if (subtitleUrl?.startsWith("http") == true) {
             add(
-                PlayerMenuItem("Download subtitles", Icons.Outlined.Subtitles) {
+                PlayerMenuItem(tr("Download subtitles"), Icons.Outlined.Subtitles) {
                     val name = links.fileName.substringBeforeLast('.')
                     download(ServerStreamUrls.forOtherApps(subtitleUrl), StreamLinks.fileName(name, subtitleUrl, "srt"))
                 },
             )
         }
         add(
-            PlayerMenuItem("Play in another app", Icons.AutoMirrored.Outlined.OpenInNew) {
+            PlayerMenuItem(tr("Play in another app"), Icons.AutoMirrored.Outlined.OpenInNew) {
                 onLeavingPlayer()
-                if (!context.openInOtherPlayer(links.url, links.fileName)) say("No other video player on this device.")
+                if (!context.openInOtherPlayer(links.url, links.fileName)) say(tr("No other video player on this device."))
             },
         )
     }
-    PlayerMenu(title = "Stream options", items = items, onDismiss = onDismiss)
+    PlayerMenu(title = tr("Stream options"), items = items, onDismiss = onDismiss)
 }
 
 internal fun speedLabel(speed: Float): String = "${speed.toString().removeSuffix(".0")}x"

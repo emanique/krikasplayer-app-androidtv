@@ -1,5 +1,6 @@
 package com.stremio.mobile.di
 
+import com.stremio.mobile.data.repository.AccountMove
 import com.stremio.mobile.data.repository.AccountProfilesRepository
 import com.stremio.mobile.data.repository.AccountSessions
 import android.content.Context
@@ -37,6 +38,7 @@ class AppContainer(context: Context) {
 
     val authRepository = AuthRepository(core, context.applicationContext)
     val accountProfilesRepository = AccountProfilesRepository(context.applicationContext)
+    val accountMove = AccountMove(context.applicationContext, accountSessions)
     val boardRepository = BoardRepository(core)
     val catalogRepository = CatalogRepository(core)
     val addonRepository = AddonRepository(core)

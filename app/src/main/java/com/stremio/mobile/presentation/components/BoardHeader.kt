@@ -1,5 +1,6 @@
 package com.stremio.mobile.presentation.components
 
+import com.stremio.mobile.core.tr
 import com.stremio.mobile.core.theme.TextPrimary
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -66,13 +67,13 @@ fun BoardHeader(
                 tint = MutedText,
                 modifier = Modifier.size(20.dp),
             )
-            Text(text = "Search", color = MutedText, fontSize = 14.sp, maxLines = 1)
+            Text(text = tr("Search"), color = MutedText, fontSize = 14.sp, maxLines = 1)
         }
         if (profile != null) {
             Box(
                 modifier = Modifier
                     .size(44.dp)
-                    .clickable(onClickLabel = "Switch profile", onClick = onSwitchProfile),
+                    .clickable(onClickLabel = tr("Switch profile"), onClick = onSwitchProfile),
                 contentAlignment = Alignment.Center,
             ) {
                 ProfileImage(profile.imageUrl, profile.name, 32.dp)

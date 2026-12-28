@@ -1,5 +1,6 @@
 package com.stremio.mobile.presentation.screens
 
+import com.stremio.mobile.core.AppLanguage
 import com.stremio.mobile.presentation.components.LayerBackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -78,13 +79,12 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
-import java.util.Locale
 
 private val DayGap = 6.5.dp
 private val DayHeight = 134.dp
 private val DayShape = RoundedCornerShape(11.dp)
 
-private fun YearMonth.label(): String = month.getDisplayName(TextStyle.FULL_STANDALONE, Locale.ENGLISH)
+private fun YearMonth.label(): String = month.getDisplayName(TextStyle.FULL_STANDALONE, AppLanguage.locale)
 
 /** New episodes of the series in the library, month by month. */
 @Composable
@@ -133,7 +133,7 @@ internal fun TvCalendarScreen(contentFocus: FocusRequester, onOpen: (CatalogItem
         ) {
             DayOfWeek.entries.forEach {
                 Text(
-                    text = it.getDisplayName(TextStyle.FULL, Locale.ENGLISH),
+                    text = it.getDisplayName(TextStyle.FULL, AppLanguage.locale),
                     color = MutedText,
                     fontSize = 15.sp,
                     lineHeight = 20.sp,
@@ -291,7 +291,7 @@ private fun TvDayDialog(day: LocalDate, episodes: List<CalendarEpisode>, onDismi
                 .padding(26.dp),
         ) {
             Text(
-                text = day.format(DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.ENGLISH)),
+                text = day.format(DateTimeFormatter.ofPattern("EEEE, d MMMM", AppLanguage.locale)),
                 color = TextPrimary,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.SemiBold,

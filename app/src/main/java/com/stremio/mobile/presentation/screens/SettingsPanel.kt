@@ -1,5 +1,6 @@
 package com.stremio.mobile.presentation.screens
 
+import com.stremio.mobile.core.tr
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.FocusRequester
 import com.stremio.mobile.presentation.components.tvInitialFocus
@@ -91,7 +92,7 @@ fun SettingsPanel(
         modifier = Modifier.padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        SectionTitle("Settings")
+        SectionTitle(tr("Settings"))
 
         // Account / Profile card
         ThemedCard(
@@ -120,23 +121,23 @@ fun SettingsPanel(
                     }
                     Column {
                         Text(
-                            text = profile?.name ?: email ?: "Account",
+                            text = profile?.name ?: email ?: tr("Account"),
                             color = TextPrimary,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
                         )
                         Text(
-                            text = if (email == null) "Guest Mode" else if (profile != null) email else "Logged in",
+                            text = if (email == null) tr("Guest Mode") else if (profile != null) email else tr("Logged in"),
                             color = MutedText,
                             fontSize = 13.sp,
                         )
                     }
                 }
                 if (profile != null) {
-                    ThemedButton(text = "Switch profile", onClick = onSwitchProfile, modifier = Modifier.fillMaxWidth())
+                    ThemedButton(text = tr("Switch profile"), onClick = onSwitchProfile, modifier = Modifier.fillMaxWidth())
                 }
                 AuthButton(
-                    text = "Log out",
+                    text = tr("Log out"),
                     containerColor = overlayTint(0.08f),
                     onClick = onLogout,
                 )
@@ -149,65 +150,65 @@ fun SettingsPanel(
         ) {
             SettingsMenuRow(
                 icon = Icons.Outlined.People,
-                title = "Profiles",
-                description = "Create and edit the profiles of this account",
+                title = tr("Profiles"),
+                description = tr("Create and edit the profiles of this account"),
                 onClick = { onNavigateTo(SettingsSubScreen.Profiles) },
                 modifier = Modifier.tvInitialFocus(ready = focusedRow == SettingsSubScreen.Profiles),
             )
             SettingsMenuRow(
                 icon = Icons.Outlined.Extension,
-                title = "Addons",
-                description = "Manage installed and community addons",
+                title = tr("Addons"),
+                description = tr("Manage installed and community addons"),
                 onClick = { onNavigateTo(SettingsSubScreen.Addons) },
                 modifier = Modifier.tvInitialFocus(ready = focusedRow == SettingsSubScreen.Addons),
             )
             SettingsMenuRow(
                 icon = Icons.Outlined.AccountCircle,
-                title = "General Settings",
-                description = "Privacy, licences and credits",
+                title = tr("General Settings"),
+                description = tr("Privacy, licences and credits"),
                 onClick = { onNavigateTo(SettingsSubScreen.General) },
                 modifier = Modifier.tvInitialFocus(ready = focusedRow == SettingsSubScreen.General),
             )
             SettingsMenuRow(
                 icon = Icons.Outlined.Language,
-                title = "Interface Settings",
-                description = "Language preferences and UI toggles",
+                title = tr("Interface Settings"),
+                description = tr("Language preferences and UI toggles"),
                 onClick = { onNavigateTo(SettingsSubScreen.Interface) },
                 modifier = Modifier.tvInitialFocus(ready = focusedRow == SettingsSubScreen.Interface),
             )
             SettingsMenuRow(
                 icon = Icons.Outlined.PlayCircle,
-                title = "Player Settings",
-                description = "Subtitles, hardware decoding, and playback tools",
+                title = tr("Player Settings"),
+                description = tr("Subtitles, hardware decoding, and playback tools"),
                 onClick = { onNavigateTo(SettingsSubScreen.Player) },
                 modifier = Modifier.tvInitialFocus(ready = focusedRow == SettingsSubScreen.Player),
             )
             SettingsMenuRow(
                 icon = Icons.Outlined.Cloud,
-                title = "Streaming Server",
-                description = "Configure connections, cache, and peer limits",
+                title = tr("Streaming Server"),
+                description = tr("Configure connections, cache, and peer limits"),
                 onClick = { onNavigateTo(SettingsSubScreen.Streaming) },
                 modifier = Modifier.tvInitialFocus(ready = focusedRow == SettingsSubScreen.Streaming),
             )
             SettingsMenuRow(
                 icon = Icons.Outlined.Dns,
-                title = "Server Config",
-                description = "Dashboard, cache and options of the selected server",
+                title = tr("Server Config"),
+                description = tr("Dashboard, cache and options of the selected server"),
                 onClick = { onNavigateTo(SettingsSubScreen.ServerConfig) },
                 modifier = Modifier.tvInitialFocus(ready = focusedRow == SettingsSubScreen.ServerConfig),
             )
             SettingsMenuRow(
                 icon = Icons.Outlined.Android,
-                title = "Android Settings",
-                description = "Auto-start on boot, WakeLock, and foreground service",
+                title = tr("Android Settings"),
+                description = tr("Auto-start on boot, WakeLock, and foreground service"),
                 onClick = { onNavigateTo(SettingsSubScreen.Android) },
                 modifier = Modifier.tvInitialFocus(ready = focusedRow == SettingsSubScreen.Android),
             )
 
             SettingsMenuRow(
                 icon = Icons.Outlined.Info,
-                title = "Info & About",
-                description = "App version, directories, and diagnostics info",
+                title = tr("Info & About"),
+                description = tr("App version, directories, and diagnostics info"),
                 onClick = { onNavigateTo(SettingsSubScreen.Info) },
                 modifier = Modifier.tvInitialFocus(ready = focusedRow == SettingsSubScreen.Info),
             )
@@ -305,7 +306,7 @@ fun SettingsHeader(
     ) {
         Icon(
             imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-            contentDescription = "Back",
+            contentDescription = tr("Back"),
             tint = TextPrimary,
             modifier = Modifier
                 .size(24.dp)

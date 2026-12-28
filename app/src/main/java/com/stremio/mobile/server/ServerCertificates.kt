@@ -1,5 +1,6 @@
 package com.stremio.mobile.server
 
+import com.stremio.mobile.core.tr
 import android.content.Context
 import android.content.SharedPreferences
 import java.io.IOException
@@ -21,7 +22,7 @@ import org.json.JSONObject
 
 /** The server shows an authority that is not the one this device accepted before. */
 class CertificateChangedException : IOException(
-    "The certificate of this server changed. If the server was installed again, accept the new certificate.",
+    tr("The certificate of this server changed. If the server was installed again, accept the new certificate."),
 )
 
 /**

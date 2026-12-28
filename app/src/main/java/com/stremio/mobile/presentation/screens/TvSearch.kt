@@ -1,5 +1,6 @@
 package com.stremio.mobile.presentation.screens
 
+import com.stremio.mobile.core.tr
 import com.stremio.mobile.presentation.components.LayerBackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -96,13 +97,13 @@ internal fun TvSearchScreen(
                 when {
                     results.isLoading -> TvLoading()
                     query.isNotBlank() -> Text(
-                        text = results.error ?: "No results for \"$query\".",
+                        text = results.error ?: tr("No results for \"%s\".", query),
                         color = MutedText,
                         fontSize = 16.sp,
                     )
                     else -> {
                         Icon(Icons.Outlined.Movie, contentDescription = null, tint = TextPrimary, modifier = Modifier.size(38.dp))
-                        Text(text = "Movies, series and more", color = TextPrimary, fontSize = 16.sp)
+                        Text(text = tr("Movies, series and more"), color = TextPrimary, fontSize = 16.sp)
                     }
                 }
             }
@@ -114,7 +115,7 @@ internal fun TvSearchScreen(
                 fieldValue = it
                 if (hasChanged) onQueryChange(it.text)
             },
-            placeholder = { Text(text = "You can search anything...", color = MutedText, fontSize = 16.sp) },
+            placeholder = { Text(text = tr("You can search anything..."), color = MutedText, fontSize = 16.sp) },
             leadingIcon = {
                 Icon(Icons.Outlined.Search, contentDescription = null, tint = TextPrimary, modifier = Modifier.size(22.dp))
             },

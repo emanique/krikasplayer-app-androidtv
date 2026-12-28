@@ -1,5 +1,6 @@
 package com.stremio.mobile.player
 
+import com.stremio.mobile.core.tr
 import android.app.DownloadManager
 import android.content.ActivityNotFoundException
 import android.content.ClipData
@@ -73,5 +74,5 @@ fun Context.openInOtherPlayer(url: String, title: String): Boolean {
     val intent = Intent(Intent.ACTION_VIEW)
         .setDataAndType(Uri.parse(url), "video/*")
         .putExtra("title", title)
-    return runCatching { startActivity(Intent.createChooser(intent, "Play in")) }.isSuccess
+    return runCatching { startActivity(Intent.createChooser(intent, tr("Play in"))) }.isSuccess
 }

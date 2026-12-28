@@ -1,5 +1,6 @@
 package com.stremio.mobile.presentation.screens
 
+import com.stremio.mobile.core.tr
 import com.stremio.mobile.core.isTelevision
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
@@ -611,7 +612,7 @@ fun PlayerScreen(
         if (nextEpisodeAsked) {
             delay(NEXT_EPISODE_TIMEOUT_MS + 2_000)
             nextEpisodeAsked = false
-            Toast.makeText(context, "No source found for that episode.", Toast.LENGTH_LONG).show()
+            Toast.makeText(context, tr("No source found for that episode."), Toast.LENGTH_LONG).show()
         }
     }
 
@@ -908,7 +909,7 @@ fun PlayerScreen(
                         modifier = Modifier.size(40.dp),
                     )
                     Text(
-                        text = "Couldn't play this stream",
+                        text = tr("Couldn't play this stream"),
                         color = Color.White,
                         fontWeight = FontWeight.Bold,
                         fontSize = 17.sp,
@@ -922,9 +923,9 @@ fun PlayerScreen(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier.focusRequester(tvPanelFocus).focusGroup(),
                     ) {
-                        ThemedButton(text = "Back", onClick = onBack)
+                        ThemedButton(text = tr("Back"), onClick = onBack)
                         ThemedButton(
-                            text = "Retry",
+                            text = tr("Retry"),
                             onClick = {
                                 playbackError = null
                                 player?.retry()
@@ -989,7 +990,7 @@ fun PlayerScreen(
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
-                            text = "Torrent Statistics",
+                            text = tr("Torrent Statistics"),
                             color = AccentPurple,
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp
@@ -999,28 +1000,28 @@ fun PlayerScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             modifier = Modifier.width(160.dp)
                         ) {
-                            Text("Download", color = Color.Gray, fontSize = 12.sp)
+                            Text(tr("Download"), color = Color.Gray, fontSize = 12.sp)
                             Text(formatSpeed(downSpeed), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                         }
                         Row(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             modifier = Modifier.width(160.dp)
                         ) {
-                            Text("Upload", color = Color.Gray, fontSize = 12.sp)
+                            Text(tr("Upload"), color = Color.Gray, fontSize = 12.sp)
                             Text(formatSpeed(upSpeed), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                         }
                         Row(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             modifier = Modifier.width(160.dp)
                         ) {
-                            Text("Peers", color = Color.Gray, fontSize = 12.sp)
+                            Text(tr("Peers"), color = Color.Gray, fontSize = 12.sp)
                             Text("$activePeers / $swarmSize", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                         }
                         Row(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             modifier = Modifier.width(160.dp)
                         ) {
-                            Text("Downloaded", color = Color.Gray, fontSize = 12.sp)
+                            Text(tr("Downloaded"), color = Color.Gray, fontSize = 12.sp)
                             Text(formatBytes(totalDown), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                         }
                     }
@@ -1076,7 +1077,7 @@ fun PlayerScreen(
                     .focusGroup()
             ) {
                 NoSeedsBanner(
-                    reason = noSeedsReason ?: "No seeds found for this stream.",
+                    reason = noSeedsReason ?: tr("No seeds found for this stream."),
                     onPlayNextBestStream = onPlayNextBestStream,
                 )
             }
@@ -1161,7 +1162,7 @@ fun PlayerScreen(
             tracks = runtimeState.subtitleTracks,
             subtitlesDisabled = runtimeState.subtitlesDisabled,
             subtitlesLanguage = profileSettings?.subtitlesLanguage,
-            interfaceLanguage = profileSettings?.interfaceLanguage,
+            interfaceLanguage = com.stremio.mobile.core.AppLanguage.current,
             subtitleStyle = subtitleStyle,
             onSelectTrack = { track ->
                 player?.selectSubtitleTrack(track.id)
@@ -1227,7 +1228,7 @@ fun NoSeedsBanner(
             fontWeight = FontWeight.Medium,
         )
         ThemedButton(
-            text = "Try Next Best Stream",
+            text = tr("Try Next Best Stream"),
             onClick = onPlayNextBestStream,
             containerColor = AccentPurple,
         )
@@ -1271,7 +1272,7 @@ fun NextEpisodePopup(
         ) {
             val seriesInfo = video.seriesInfo
             Text(
-                text = if (seriesInfo != null) "Next: S${seriesInfo.season}E${seriesInfo.episode}" else "Next Episode",
+                text = if (seriesInfo != null) tr("Next: S%sE%s", seriesInfo.season, seriesInfo.episode) else tr("Next Episode"),
                 color = DarkMutedText,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
@@ -1288,14 +1289,14 @@ fun NextEpisodePopup(
         ThemedIconButton(
             iconTint = Color.White,
             imageVector = Icons.Outlined.Close,
-            contentDescription = "Dismiss",
+            contentDescription = tr("Dismiss"),
             onClick = onDismiss,
             modifier = Modifier.size(36.dp),
         )
         ThemedIconButton(
             iconTint = Color.White,
             imageVector = Icons.Filled.PlayArrow,
-            contentDescription = "Play next episode",
+            contentDescription = tr("Play next episode"),
             onClick = onPlayNext,
             modifier = Modifier
                 .size(36.dp),
@@ -1326,7 +1327,7 @@ fun AudioTracksDialog(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Text(
-                    text = "Audio Tracks",
+                    text = tr("Audio Tracks"),
                     color = Color.White,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
@@ -1345,7 +1346,7 @@ fun AudioTracksDialog(
                     }
                 }
                 Stepper(
-                    label = "DELAY",
+                    label = tr("DELAY"),
                     value = delayMs / 1000f,
                     unit = "s",
                     step = 0.1f,
@@ -1355,7 +1356,7 @@ fun AudioTracksDialog(
                     onChange = { onDelayChange((it * 10).roundToInt() * 100L) },
                 )
                 ThemedTextButton(
-                    text = "Close",
+                    text = tr("Close"),
                     onClick = onDismiss,
                     modifier = Modifier.align(Alignment.End)
                 )
@@ -1454,7 +1455,7 @@ fun WebSubtitlesDialog(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "Subtitles",
+                        text = tr("Subtitles"),
                         color = Color.White,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
@@ -1470,7 +1471,7 @@ fun WebSubtitlesDialog(
                             modifier = Modifier.size(18.dp),
                         )
                         Spacer(Modifier.width(6.dp))
-                        Text("Local", color = AccentPurple, fontWeight = FontWeight.Bold)
+                        Text(tr("Local"), color = AccentPurple, fontWeight = FontWeight.Bold)
                     }
                 }
 
@@ -1484,14 +1485,14 @@ fun WebSubtitlesDialog(
                         modifier = Modifier.weight(0.9f),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        MenuHeader("Languages")
+                        MenuHeader(tr("Languages"))
                         LazyColumn(
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                             modifier = Modifier.weight(1f)
                         ) {
                             item {
                                 TrackRow(
-                                    label = "Off",
+                                    label = tr("Off"),
                                     isSelected = selectedLanguage == null,
                                     onClick = { selectFirstForLanguage(null) }
                                 )
@@ -1510,7 +1511,7 @@ fun WebSubtitlesDialog(
                         modifier = Modifier.weight(1.25f),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        MenuHeader("Variants")
+                        MenuHeader(tr("Variants"))
                         LazyColumn(
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                             modifier = Modifier.weight(1f)
@@ -1518,7 +1519,7 @@ fun WebSubtitlesDialog(
                             if (variants.isEmpty()) {
                                 item {
                                     Text(
-                                        text = "Disabled",
+                                        text = tr("Disabled"),
                                         color = DarkMutedText,
                                         fontSize = 13.sp,
                                         modifier = Modifier.padding(12.dp)
@@ -1534,8 +1535,8 @@ fun WebSubtitlesDialog(
                                                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                                             }
                                         },
-                                        onCopyUrl = { url -> copyText("Subtitle URL", url) },
-                                        onCopyId = { id -> copyText("Subtitle ID", id) },
+                                        onCopyUrl = { url -> copyText(tr("Subtitle URL"), url) },
+                                        onCopyId = { id -> copyText(tr("Subtitle ID"), id) },
                                     )
                                 }
                             }
@@ -1547,9 +1548,9 @@ fun WebSubtitlesDialog(
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        MenuHeader("Settings")
+                        MenuHeader(tr("Settings"))
                         Stepper(
-                            label = "DELAY",
+                            label = tr("DELAY"),
                             value = subtitleStyle.delayMs / 1000f,
                             unit = "s",
                             step = 0.25f,
@@ -1559,7 +1560,7 @@ fun WebSubtitlesDialog(
                             onChange = { onSubtitleDelayChange((it * 1000).roundToLong()) }
                         )
                         Stepper(
-                            label = "SIZE",
+                            label = tr("SIZE"),
                             value = subtitleStyle.sizePercent.toFloat(),
                             unit = "%",
                             step = 25f,
@@ -1569,7 +1570,7 @@ fun WebSubtitlesDialog(
                             onChange = { onSubtitleSizeChange(it.roundToInt()) }
                         )
                         Stepper(
-                            label = "POSITION",
+                            label = tr("POSITION"),
                             value = subtitleStyle.offsetPercent.toFloat(),
                             unit = "%",
                             step = 1f,
@@ -1582,7 +1583,7 @@ fun WebSubtitlesDialog(
                 }
 
                 ThemedTextButton(
-                    text = "Close",
+                    text = tr("Close"),
                     onClick = onDismiss,
                     modifier = Modifier.align(Alignment.End)
                 )
@@ -1700,14 +1701,14 @@ private fun SubtitleVariantRow(
                     ThemedIconButton(
                         iconTint = Color.White,
                         imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
-                        contentDescription = "Open subtitle URL",
+                        contentDescription = tr("Open subtitle URL"),
                         onClick = { onOpenUrl(downloadUrl) },
                         modifier = Modifier.size(32.dp)
                     )
                     ThemedIconButton(
                         iconTint = Color.White,
                         imageVector = Icons.Outlined.ContentCopy,
-                        contentDescription = "Copy subtitle URL",
+                        contentDescription = tr("Copy subtitle URL"),
                         onClick = { onCopyUrl(downloadUrl) },
                         modifier = Modifier.size(32.dp)
                     )
@@ -1716,7 +1717,7 @@ private fun SubtitleVariantRow(
                     ThemedIconButton(
                         iconTint = Color.White,
                         imageVector = Icons.Outlined.Badge,
-                        contentDescription = "Copy subtitle ID",
+                        contentDescription = tr("Copy subtitle ID"),
                         onClick = { onCopyId(track.addonSubtitleId) },
                         modifier = Modifier.size(32.dp)
                     )
@@ -1750,9 +1751,9 @@ private fun subtitleOriginPriority(track: PlayerTrackOption): Int = when {
 }
 
 private fun subtitleOriginLabel(track: PlayerTrackOption): String = when {
-    track.local || track.origin.equals("LOCAL", ignoreCase = true) -> "LOCAL"
-    track.embedded || track.origin.equals("EMBEDDED", ignoreCase = true) -> "EMBEDDED"
-    track.exclusive || track.origin.equals("EXCLUSIVE", ignoreCase = true) -> "EXCLUSIVE"
+    track.local || track.origin.equals("LOCAL", ignoreCase = true) -> tr("LOCAL")
+    track.embedded || track.origin.equals("EMBEDDED", ignoreCase = true) -> tr("EMBEDDED")
+    track.exclusive || track.origin.equals("EXCLUSIVE", ignoreCase = true) -> tr("EXCLUSIVE")
     else -> track.origin
 }
 
@@ -1800,7 +1801,7 @@ fun TrackSelectorDialog(
                     if (hasNoneOption) {
                         item {
                             TrackRow(
-                                label = "None",
+                                label = tr("None"),
                                 isSelected = isNoneSelected,
                                 onClick = onSelectNone
                             )
@@ -1817,7 +1818,7 @@ fun TrackSelectorDialog(
                 }
 
                 ThemedTextButton(
-                    text = "Close",
+                    text = tr("Close"),
                     onClick = onDismiss,
                     modifier = Modifier.align(Alignment.End)
                 )
@@ -1940,7 +1941,7 @@ fun SubtitlesCustomizationDialog(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Text(
-                    text = "Subtitles Settings",
+                    text = tr("Subtitles Settings"),
                     color = Color.White,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
@@ -1956,7 +1957,7 @@ fun SubtitlesCustomizationDialog(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "Tracks",
+                            text = tr("Tracks"),
                             color = Color.Gray,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
@@ -1969,7 +1970,7 @@ fun SubtitlesCustomizationDialog(
                         ) {
                             item {
                                 TrackRow(
-                                    label = "None",
+                                    label = tr("None"),
                                     isSelected = isNoneSelected,
                                     onClick = onSelectNone
                                 )
@@ -1998,7 +1999,7 @@ fun SubtitlesCustomizationDialog(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = "Customize",
+                            text = tr("Customize"),
                             color = Color.Gray,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
@@ -2006,7 +2007,7 @@ fun SubtitlesCustomizationDialog(
                         )
 
                         Stepper(
-                            label = "DELAY",
+                            label = tr("DELAY"),
                             value = subtitleDelay,
                             unit = "s",
                             step = 0.25f,
@@ -2017,7 +2018,7 @@ fun SubtitlesCustomizationDialog(
                         )
 
                         Stepper(
-                            label = "SIZE",
+                            label = tr("SIZE"),
                             value = subtitleSize * 100f,
                             unit = "%",
                             step = 25f,
@@ -2028,7 +2029,7 @@ fun SubtitlesCustomizationDialog(
                         )
 
                         Stepper(
-                            label = "POSITION",
+                            label = tr("POSITION"),
                             value = subtitleOffset * 100f,
                             unit = "%",
                             step = 1f,
@@ -2041,7 +2042,7 @@ fun SubtitlesCustomizationDialog(
                 }
 
                 ThemedTextButton(
-                    text = "Close",
+                    text = tr("Close"),
                     onClick = onDismiss,
                     modifier = Modifier.align(Alignment.End)
                 )
@@ -2089,7 +2090,7 @@ fun Stepper(
             ThemedIconButton(
                 iconTint = Color.White,
                 imageVector = Icons.Outlined.Remove,
-                contentDescription = "Decrease",
+                contentDescription = tr("Decrease"),
                 onClick = {
                     val current = value ?: return@ThemedIconButton
                     if (!disabled && (min == null || current > min)) {
@@ -2112,7 +2113,7 @@ fun Stepper(
             ThemedIconButton(
                 iconTint = Color.White,
                 imageVector = Icons.Outlined.Add,
-                contentDescription = "Increase",
+                contentDescription = tr("Increase"),
                 onClick = {
                     val current = value ?: return@ThemedIconButton
                     if (!disabled && (max == null || current < max)) {

@@ -1,7 +1,10 @@
 package com.stremio.mobile.data.repository
 
+import com.stremio.mobile.core.tr
 import android.content.Context
 import com.stremio.mobile.core.StremioCore
+import com.stremio.mobile.data.model.LocalStreamSelection
+import com.stremio.mobile.data.model.StreamOption
 import com.stremio.mobile.server.ServerCertificates
 import com.stremio.mobile.server.ServerSelectionStore
 import java.io.IOException
@@ -71,7 +74,7 @@ class AccountSessions(context: Context, private val core: StremioCore) {
         if (core.isAuthenticated()) {
             core.logout()
             withTimeoutOrNull(LEAVE_MS) { while (core.isAuthenticated()) delay(50) }
-                ?: throw IOException("The account of the other server could not be closed")
+                ?: throw IOException(tr("The account of the other server could not be closed"))
         }
         preferences.edit().remove(OWNER).commit()
     }
@@ -102,27 +105,72 @@ class AccountException(message: String) : IOException(message)
 
 /** The requests about accounts that do not go through the core. All of them are blocking. */
 object AccountApi {
-    fun call(path: String, body: JSONObject, server: String = ServerSelectionStore.current): JSONObject {
+    fun call(
+        path: String,
+        body: JSONObject,
+        server: String = ServerSelectionStore.current,
+        timeoutMs: Int = 20_000,
+    ): JSONObject = request(path, body, server, timeoutMs) as? JSONObject ?: JSONObject()
+
+    /** The same, for what may also answer with a list. */
+    fun request(path: String, body: JSONObject, server: String, timeoutMs: Int): Any? {
         val connection = URL("$server/api/$path").openConnection() as HttpURLConnection
         connection.requestMethod = "POST"
         connection.doOutput = true
-        connection.connectTimeout = 15_000
-        connection.readTimeout = 20_000
+        connection.connectTimeout = minOf(timeoutMs, 15_000)
+        connection.readTimeout = timeoutMs
         connection.setRequestProperty("Content-Type", "application/json")
         val response = try {
             connection.outputStream.use { it.write(body.toString().toByteArray()) }
             val stream = if (connection.responseCode < 400) connection.inputStream else connection.errorStream
             val text = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
-            runCatching { JSONObject(text) }.getOrNull() ?: throw IOException("This server has no accounts: update it first")
+            runCatching { JSONObject(text) }.getOrNull() ?: throw IOException(tr("This server has no accounts: update it first"))
         } finally {
             connection.disconnect()
         }
-        if (response.has("result")) return response.optJSONObject("result") ?: JSONObject()
-        throw AccountException(response.optJSONObject("error")?.optString("message") ?: "Unexpected answer from the server")
+        if (response.has("result")) return response.get("result")
+        throw AccountException(tr(response.optJSONObject("error")?.optString("message") ?: "Unexpected answer from the server"))
     }
 
     /** False when nobody made an account on the server yet. */
     fun hasAccounts(server: String): Boolean = call("getState", JSONObject(), server).optBoolean("hasAccounts")
+
+    /**
+     * The source played last for a film or episode with this account, on any device. Null when there
+     * is none, and in the servers before 1.1.2, which do not keep it.
+     */
+    fun lastSource(authKey: String, videoId: String): LocalStreamSelection? {
+        val body = JSONObject().put("authKey", authKey).put("videoId", videoId)
+        val source = call("getLastSource", body, timeoutMs = LAST_SOURCE_MS).optJSONObject("source") ?: return null
+        fun text(name: String) = if (source.isNull(name)) null else source.optString(name).ifEmpty { null }
+        return LocalStreamSelection(
+            // It says nothing outside the device that wrote it.
+            key = "",
+            addonTitle = text("addonTitle").orEmpty(),
+            name = text("name").orEmpty(),
+            description = text("description"),
+            quality = text("quality"),
+            sourceId = text("sourceId"),
+            addon = text("addon"),
+            fileName = text("fileName"),
+        )
+    }
+
+    fun saveLastSource(authKey: String, videoId: String, option: StreamOption, sourceId: String?) {
+        val source = JSONObject()
+            // For the web player: what comes after #/player/ in its address.
+            .put("link", option.core.stream.deepLinks.player.substringAfter("/player/", "").ifEmpty { null })
+            .put("sourceId", sourceId)
+            .put("addon", option.core.streamRequest.base)
+            .put("addonTitle", option.addonTitle)
+            .put("name", option.name)
+            .put("description", option.description)
+            .put("quality", option.quality)
+            .put("fileName", option.core.stream.behaviorHints.filename)
+        call("saveLastSource", JSONObject().put("authKey", authKey).put("videoId", videoId).put("source", source))
+    }
+
+    private const val LAST_SOURCE_MS = 3_000
 
     /** The server writes a code in a file and answers with its place: only who runs the server reads it. */
     fun askReset(email: String, server: String): String =

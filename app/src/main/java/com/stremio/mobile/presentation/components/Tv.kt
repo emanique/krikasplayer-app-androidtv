@@ -1,5 +1,6 @@
 package com.stremio.mobile.presentation.components
 
+import com.stremio.mobile.core.tr
 import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Extension
@@ -468,7 +469,7 @@ fun TvNavigationRail(
     fun Entry(entry: TvMenuEntry) {
         var isFocused by remember { mutableStateOf(false) }
         val isSelected = entry == selected
-        val label = if (entry == TvMenuEntry.Profile) profileName ?: entry.label else entry.label
+        val label = if (entry == TvMenuEntry.Profile) profileName ?: tr(entry.label) else tr(entry.label)
         val color = when {
             isFocused -> OnAccent
             isSelected -> AccentPurple
@@ -496,12 +497,12 @@ fun TvNavigationRail(
             if (entry == TvMenuEntry.Profile && profileImage != null) {
                 AsyncImage(
                     model = profileImage,
-                    contentDescription = entry.label,
+                    contentDescription = tr(entry.label),
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.size(24.dp).clip(CircleShape),
                 )
             } else {
-                Icon(imageVector = entry.icon, contentDescription = entry.label, tint = color, modifier = Modifier.size(22.dp))
+                Icon(imageVector = entry.icon, contentDescription = tr(entry.label), tint = color, modifier = Modifier.size(22.dp))
             }
             if (isTall) {
                 Text(

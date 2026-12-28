@@ -1,7 +1,10 @@
 package com.stremio.mobile.presentation.viewmodel
 
+import com.stremio.mobile.core.AppLanguage
+import com.stremio.mobile.core.tr
 import java.io.IOException
 import com.stremio.mobile.presentation.screens.AccountProfilesUiState
+import com.stremio.mobile.data.repository.AccountMove
 import com.stremio.mobile.data.repository.AccountProfilesRepository
 import com.stremio.mobile.data.repository.AccountProfile
 import android.content.Context
@@ -49,7 +52,7 @@ import com.stremio.mobile.update.UpdateState
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
-import java.text.SimpleDateFormat
+import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
@@ -89,6 +92,7 @@ class MainViewModel(
     private val authRepository: AuthRepository,
     private val accountSessions: AccountSessions,
     private val accountProfilesRepository: AccountProfilesRepository,
+    private val accountMove: AccountMove,
     private val boardRepository: BoardRepository,
     private val catalogRepository: CatalogRepository,
     private val addonRepository: AddonRepository,
@@ -108,6 +112,9 @@ class MainViewModel(
     private val mutableProfilePickerOpen = MutableStateFlow(false)
     val isProfilePickerOpen: StateFlow<Boolean> = mutableProfilePickerOpen
     private var authInFlight = false
+    private val mutableAccountOffer = MutableStateFlow(AccountOfferUiState())
+    val accountOffer: StateFlow<AccountOfferUiState> = mutableAccountOffer
+    private var offerCheckedFor: String? = null
 
     /** Null until the server in use says if it has any account. */
     private val hasAccounts = MutableStateFlow<Boolean?>(null)
@@ -181,6 +188,7 @@ class MainViewModel(
     private val IDLE_TIMEOUT_MS = 5 * 60 * 1000L // 5 minutes
         private val PROFILES_ON_START_MS = 30_000L
         private val PROFILE_SWITCH_MS = 20_000L
+        private val LIBRARY_EVERY_MS = 20_000L
         private val SESSION_RESTORE_MS = 8_000L
         private val MAX_SHOWN_SHELVES = 6
     /** One change at a time: each one saves the whole list. */
@@ -378,6 +386,7 @@ class MainViewModel(
                     authInFlight = false
                     accountSessions.save()
                     refreshLibrary()
+                    checkAccountOffer(accountState.authKey)
                     val email = accountState.email
                     if (!email.isNullOrBlank()) {
                         val hashedEmail = sha256(email)
@@ -389,6 +398,7 @@ class MainViewModel(
         viewModelScope.launch {
             authRepository.getProfileSettingsFlow().collect { settings ->
                 profileSettings.value = settings
+                AppLanguage.fromSettings(appContext, settings?.interfaceLanguage)
             }
         }
         viewModelScope.launch {
@@ -407,14 +417,18 @@ class MainViewModel(
     val serverSelection: StateFlow<ServerSelection> get() = serverSelectionStore.selection
 
     fun useServer(url: String) {
-        if (url == serverSelection.value.selected) return
+        val previous = serverSelection.value.selected
+        if (url == previous) return
         serverSelectionStore.use(url)
+        accountMove.leaving(previous)
         onServerSelected()
     }
 
     /** Returns false when [url] is not a valid address. */
     fun addServer(url: String): Boolean {
+        val previous = serverSelection.value.selected
         if (!serverSelectionStore.add(url)) return false
+        if (serverSelection.value.selected != previous) accountMove.leaving(previous)
         onServerSelected()
         return true
     }
@@ -427,6 +441,7 @@ class MainViewModel(
         authInFlight = false
         closeProfilePicker()
         mutableAccountProfiles.value = AccountProfilesUiState()
+        mutableAccountOffer.value = AccountOfferUiState()
         val selected = serverSelection.value.selected
         isRestoringSession.value = accountSessions.savedKey(selected) != null
         viewModelScope.launch {
@@ -434,6 +449,46 @@ class MainViewModel(
             runCatching { accountSessions.leave(selected) }.onFailure { Timber.w(it, "Could not leave the server") }
             startServer()
         }
+    }
+
+    /** The main account of a server can receive what the person had on the one used before. */
+    private fun checkAccountOffer(key: String) {
+        if (offerCheckedFor == key) return
+        offerCheckedFor = key
+        viewModelScope.launch {
+            val server = serverSelection.value.selected
+            val offer = runCatching {
+                if (!accountProfilesRepository.isMaster(key)) return@launch
+                withContext(Dispatchers.IO) { accountMove.offer(server) }
+            }.getOrElse {
+                // Asked again the next time.
+                offerCheckedFor = null
+                null
+            } ?: return@launch
+            if (serverSelection.value.selected == server) mutableAccountOffer.value = AccountOfferUiState(offer)
+        }
+    }
+
+    fun bringAccount() {
+        val offer = accountOffer.value.offer ?: return
+        val server = serverSelection.value.selected
+        mutableAccountOffer.value = AccountOfferUiState(offer, isBringing = true)
+        viewModelScope.launch {
+            runCatching { accountProfilesRepository.bring(offer.people) }.onSuccess {
+                accountMove.answered(server, offer, isBrought = true)
+                mutableAccountOffer.value = AccountOfferUiState()
+                refreshLibrary()
+                addonChanges.withLock { core.pullAddons() }
+                loadAccountProfiles()
+            }.onFailure {
+                mutableAccountOffer.value = AccountOfferUiState(offer, error = it.message?.let { text -> tr(text) } ?: tr("The server did not answer"))
+            }
+        }
+    }
+
+    fun leaveAccountBehind() {
+        accountOffer.value.offer?.let { accountMove.answered(serverSelection.value.selected, it, isBrought = false) }
+        mutableAccountOffer.value = AccountOfferUiState()
     }
 
     /** The person accepts that the server in use has another certificate. */
@@ -465,7 +520,7 @@ class MainViewModel(
                 }
                 val answer = runCatching { withContext(Dispatchers.IO) { AccountApi.hasAccounts(state.baseUrl) } }
                 hasAccounts.value = answer.getOrNull()
-                answer.exceptionOrNull()?.let { if (!authRepository.isAuthenticated()) setAccountError(it.message ?: "The server did not answer") }
+                answer.exceptionOrNull()?.let { if (!authRepository.isAuthenticated()) setAccountError(it.message?.let { text -> tr(text) } ?: tr("The server did not answer")) }
                 if (key != null) {
                     delay(SESSION_RESTORE_MS)
                     isRestoringSession.value = false
@@ -523,7 +578,7 @@ class MainViewModel(
                 // Not by the key: the server may answer the login with a new one.
                 withTimeoutOrNull(PROFILE_SWITCH_MS) {
                     while (authRepository.currentUserId() != profile.id) delay(200)
-                } ?: throw IOException("The server did not answer")
+                } ?: throw IOException(tr("The server did not answer"))
             }.onSuccess {
                 mutableAccountProfiles.value = mutableAccountProfiles.value.let { state ->
                     state.copy(profiles = state.profiles.map { it.copy(isCurrent = it.id == profile.id) })
@@ -532,7 +587,7 @@ class MainViewModel(
                 loadAccountProfiles()
             }.onFailure { error ->
                 mutableAccountProfiles.value =
-                    mutableAccountProfiles.value.copy(isLoading = false, error = error.message ?: "Could not switch profile")
+                    mutableAccountProfiles.value.copy(isLoading = false, error = error.message?.let { text -> tr(text) } ?: tr("Could not switch profile"))
             }
         }
     }
@@ -547,7 +602,7 @@ class MainViewModel(
             val profiles = result.getOrDefault(mutableAccountProfiles.value.profiles)
             mutableAccountProfiles.value = AccountProfilesUiState(
                 profiles = profiles,
-                error = (changeError ?: result.exceptionOrNull())?.let { it.message ?: "The profiles could not be read" },
+                error = (changeError ?: result.exceptionOrNull())?.let { it.message?.let { text -> tr(text) } ?: tr("The profiles could not be read") },
             )
             if (result.isSuccess) accountProfilesRepository.allowAddons(profiles)
         }
@@ -858,7 +913,7 @@ class MainViewModel(
 
             _updateState.value = UpdateState.Checking
             when (val result = runCatching { updateRepository.check() }.getOrElse { error ->
-                UpdateState.Error(error.message ?: "Update check failed.")
+                UpdateState.Error(error.message?.let { text -> tr(text) } ?: tr("Update check failed."))
             }) {
                 is UpdateState.Available -> {
                     authRepository.setLastUpdateCheckMs(System.currentTimeMillis())
@@ -940,7 +995,7 @@ class MainViewModel(
                 if (isAppVisible) installDownloadedUpdate(ready) else installOnReturn = true
             }.onFailure { error ->
                 Timber.e(error, "Failed to download update")
-                _updateState.value = UpdateState.Error(error.message ?: "Update download failed.", duringInstall = true)
+                _updateState.value = UpdateState.Error(error.message?.let { text -> tr(text) } ?: tr("Update download failed."), duringInstall = true)
             }
         }
     }
@@ -953,7 +1008,7 @@ class MainViewModel(
         }
         runCatching { apkInstaller.install(ready.file) }.onFailure { error ->
             Timber.e(error, "Failed to launch APK installer")
-            _updateState.value = UpdateState.Error(error.message ?: "Could not open the system installer.", duringInstall = true)
+            _updateState.value = UpdateState.Error(error.message?.let { text -> tr(text) } ?: tr("Could not open the system installer."), duringInstall = true)
         }
     }
 
@@ -963,7 +1018,7 @@ class MainViewModel(
         authRepository.setPendingUpdateVersion((_updateState.value as? UpdateState.NeedsInstallPermission)?.info?.tagName)
         runCatching { apkInstaller.openPermissionSettings() }.onFailure { error ->
             Timber.e(error, "Failed to open the install permission")
-            _updateState.value = UpdateState.Error(error.message ?: "Could not open the Android settings.", duringInstall = true)
+            _updateState.value = UpdateState.Error(error.message?.let { text -> tr(text) } ?: tr("Could not open the Android settings."), duringInstall = true)
         }
     }
 
@@ -1239,17 +1294,14 @@ class MainViewModel(
     }
 
     /**
-     * On a phone, Continue Watching goes straight to the last source: the one used on this device, or
-     * the one the server has when the title was started on another.
+     * On a phone, Continue Watching goes straight to the last source: the one the account keeps, from
+     * any device, the one used on this device, or the one the server has in its cache.
      */
     fun openContinueWatching(item: CatalogItem) {
-        if (localContinueWatchingStreamSelection(item) != null) {
-            openStreams(item)
-            return
-        }
+        refreshLibrary()
         streamsJob?.cancel()
         streamsJob = viewModelScope.launch {
-            val selection = CachedSource.startedElsewhere(item.type, continueWatchingVideoKey(item))
+            val selection = lastStreamSelection(item) ?: CachedSource.startedElsewhere(item.type, continueWatchingVideoKey(item))
             if (selection != null) openRememberedContinueWatchingStream(item, selection) else openDetails(item)
         }
     }
@@ -1316,6 +1368,15 @@ class MainViewModel(
         }
     }
 
+    /** The source played last with this account, on any device. This device remembers its own for when the server does not say. */
+    private suspend fun lastStreamSelection(item: CatalogItem): LocalStreamSelection? =
+        accountStreamSelection(item.type, continueWatchingVideoKey(item)) ?: localContinueWatchingStreamSelection(item)
+
+    private suspend fun accountStreamSelection(type: String, videoId: String): LocalStreamSelection? {
+        val key = account.value.authKey?.takeIf { type != "tv" } ?: return null
+        return withContext(Dispatchers.IO) { runCatching { AccountApi.lastSource(key, videoId) }.getOrNull() }
+    }
+
     private fun localContinueWatchingStreamSelection(item: CatalogItem): LocalStreamSelection? {
         if (!item.isContinueWatching) return null
         val videoId = continueWatchingVideoKey(item)
@@ -1359,7 +1420,7 @@ class MainViewModel(
                 if (streams.value.isOpen && streams.value.isLoading) {
                     streams.value = streams.value.copy(
                         isLoading = false,
-                        error = if (streams.value.episodes.isEmpty()) "No episodes found." else null,
+                        error = if (streams.value.episodes.isEmpty()) tr("No episodes found.") else null,
                     )
                 }
             } else {
@@ -1382,7 +1443,7 @@ class MainViewModel(
                 if (streams.value.isOpen && streams.value.isLoading) {
                     streams.value = streams.value.copy(
                         isLoading = false,
-                        error = if (streams.value.streams.isEmpty()) "No streams found. Install a stream addon to watch." else null,
+                        error = if (streams.value.streams.isEmpty()) tr("No streams found. Install a stream addon to watch.") else null,
                     )
                 }
             }
@@ -1425,7 +1486,7 @@ class MainViewModel(
             if (streams.value.isOpen && streams.value.isLoading) {
                 streams.value = streams.value.copy(
                     isLoading = false,
-                    error = if (streams.value.streams.isEmpty()) "No streams found. Install a stream addon to watch." else null,
+                    error = if (streams.value.streams.isEmpty()) tr("No streams found. Install a stream addon to watch.") else null,
                 )
             }
         }
@@ -1535,7 +1596,7 @@ class MainViewModel(
     private fun formatReleaseDate(timestamp: pbandk.wkt.Timestamp?): String? {
         val seconds = timestamp?.seconds ?: return null
         if (seconds <= 0L) return null
-        return SimpleDateFormat("MMM d, yyyy", Locale.getDefault()).apply {
+        return DateFormat.getDateInstance(DateFormat.MEDIUM, AppLanguage.locale).apply {
             timeZone = TimeZone.getDefault()
         }.format(Date(seconds * 1000L))
     }
@@ -1572,7 +1633,7 @@ class MainViewModel(
         val page = option.page
         if (page != null) {
             if (!appContext.openLink(page)) {
-                Toast.makeText(appContext, "No app on this device opens this source.", Toast.LENGTH_LONG).show()
+                Toast.makeText(appContext, tr("No app on this device opens this source."), Toast.LENGTH_LONG).show()
             }
             return
         }
@@ -1615,7 +1676,7 @@ class MainViewModel(
             if (streamRequiresLocalServer(option)) {
                 runCatching { startServerInternal() }
                     .onFailure { error ->
-                        val errorMsg = "Streaming server failed to start: ${error.message ?: "Unknown error"}"
+                        val errorMsg = tr("Streaming server failed to start: %s", error.message?.let { text -> tr(text) } ?: tr("Unknown error"))
                         com.posthog.PostHog.capture(
                             event = "Stream Playback Failed",
                             properties = mapOf(
@@ -1641,13 +1702,13 @@ class MainViewModel(
                     event = "Stream Playback Failed",
                     properties = mapOf(
                         "player_engine" to engine.name,
-                        "error_message" to "Could not resolve a playable stream."
+                        "error_message" to tr("Could not resolve a playable stream.")
                     )
                 )
                 streams.value = streams.value.copy(
                     isResolving = false, isResuming = false, isLoading = false,
                     isOpen = streams.value.isOpen || streams.value.isResuming,
-                    error = "Could not resolve a playable stream.",
+                    error = tr("Could not resolve a playable stream."),
                 )
                 return@launch
             }
@@ -1690,7 +1751,13 @@ class MainViewModel(
         val videoId = currentStreams.selectedVideoId
             ?: item.continueWatchingVideoId
             ?: item.id
-        authRepository.rememberLocalStreamSelection(item.type, item.id, videoId, option, core.sourceId(option.core.stream))
+        val sourceId = core.sourceId(option.core.stream)
+        authRepository.rememberLocalStreamSelection(item.type, item.id, videoId, option, sourceId)
+        val key = account.value.authKey?.takeIf { item.type != "tv" } ?: return
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching { AccountApi.saveLastSource(key, videoId, option, sourceId) }
+                .onFailure { Timber.w("The last source was not saved in the account: %s", it.javaClass.simpleName) }
+        }
     }
 
     fun closePlayer() {
@@ -1785,7 +1852,7 @@ class MainViewModel(
                     if ((tooFewSeeds || tooSlow) && !isNearComplete) {
                         val since = unhealthySinceMs ?: System.currentTimeMillis().also { unhealthySinceMs = it }
                         if (System.currentTimeMillis() - since >= 20_000) {
-                            val reason = if (tooFewSeeds) "No seeds found for this stream." else "This stream is downloading too slowly."
+                            val reason = if (tooFewSeeds) tr("No seeds found for this stream.") else tr("This stream is downloading too slowly.")
                             if (isAutoSwitchOnDeadStream.value && playNextBestStream()) {
                                 return@launch
                             }
@@ -1898,7 +1965,8 @@ class MainViewModel(
             runCatching { startServerInternal() }
             val current = lastPlayedOption
             val currentVideoId = current?.core?.streamRequest?.path?.id
-            val remembered = authRepository.getLocalStreamSelection(item.type, item.id, episode.videoId)
+            val remembered = (accountStreamSelection(item.type, episode.videoId)
+                ?: authRepository.getLocalStreamSelection(item.type, item.id, episode.videoId))
                 ?.let { CachedSource.prefer(it, item.type, episode.videoId) }
             val options = MutableStateFlow(emptyList<StreamOption>())
             val collector = launch {
@@ -2007,10 +2075,19 @@ class MainViewModel(
         isAppVisible = true
         // Another device may have changed the add-ons meanwhile.
         viewModelScope.launch { addonChanges.withLock { core.pullAddons() } }
+        // And what was seen on it: Continue Watching has the same positions everywhere, as in the web player.
+        libraryJob?.cancel()
+        libraryJob = viewModelScope.launch {
+            while (true) {
+                if (!playerOpen.value && account.value.authKey != null) refreshLibrary()
+                delay(LIBRARY_EVERY_MS)
+            }
+        }
     }
 
     fun onAppBackgrounded() {
         isAppVisible = false
+        libraryJob?.cancel()
         // A television may be turned off from here, without leaving the player.
         if (playerOpen.value) {
             val keepsPlaying = profileSettings.value?.playInBackground == true && !appContext.isTelevision()
@@ -2026,7 +2103,7 @@ class MainViewModel(
     fun checkServerWorking() {
         viewModelScope.launch {
             isPingLoading.value = true
-            serverPingStatus.value = "Checking..."
+            serverPingStatus.value = tr("Checking...")
             val currentState = serverController.state.value
             if (currentState is StreamingServerState.Ready) {
                 val url = "${currentState.baseUrl}/heartbeat"
@@ -2048,12 +2125,12 @@ class MainViewModel(
                     }
                 }
                 if (ok) {
-                    serverPingStatus.value = "Online"
+                    serverPingStatus.value = tr("Online")
                 } else {
-                    serverPingStatus.value = "Offline (no response)"
+                    serverPingStatus.value = tr("Offline (no response)")
                 }
             } else {
-                serverPingStatus.value = "Server is not started"
+                serverPingStatus.value = tr("Server is not started")
             }
             isPingLoading.value = false
         }
@@ -2135,7 +2212,7 @@ class MainViewModel(
             if (searchResults.value.isLoading) {
                 searchResults.value = searchResults.value.copy(
                     isLoading = false,
-                    error = if (searchShelves.value.isEmpty()) "No results for \"$trimmed\"." else null,
+                    error = if (searchShelves.value.isEmpty()) tr("No results for \"%s\".", trimmed) else null,
                 )
             }
             com.posthog.PostHog.capture(
@@ -2241,20 +2318,20 @@ class MainViewModel(
     private var hasPlayedNextVideo = false
     private var playerEpisodesJob: Job? = null
     private var resumeJob: Job? = null
+    private var libraryJob: Job? = null
 
     fun openTvDetails(item: CatalogItem) {
         isTvDetailsOpen = true
         openDetails(item)
         streamsJob?.cancel()
         streamsJob = launchStreamsMenuJob(item)
-        val remembered = localContinueWatchingStreamSelection(item)
-        if (remembered != null) {
-            resumeLastStream(item, remembered)
-        } else if (item.isContinueWatching) {
-            // Started on another device: the server may have its source.
+        if (item.isContinueWatching) {
+            refreshLibrary()
             resumeJob?.cancel()
             resumeJob = viewModelScope.launch {
-                CachedSource.startedElsewhere(item.type, continueWatchingVideoKey(item))?.let { resumeLastStream(item, it) }
+                // Started on a device that did not say its source: the server may have it.
+                (lastStreamSelection(item) ?: CachedSource.startedElsewhere(item.type, continueWatchingVideoKey(item)))
+                    ?.let { resumeLastStream(item, it) }
             }
         }
     }
@@ -2376,7 +2453,7 @@ class MainViewModel(
                 if (core.pullAddons()) {
                     change()
                 } else {
-                    Toast.makeText(appContext, "The add-ons of the account could not be read. Try again.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(appContext, tr("The add-ons of the account could not be read. Try again."), Toast.LENGTH_LONG).show()
                 }
             }
         }
@@ -2459,7 +2536,7 @@ class MainViewModel(
         viewModelScope.launch {
             runCatching { authRepository.login(email, password) }.onFailure {
                 authInFlight = false
-                account.value = account.value.copy(isLoading = false, error = it.message ?: "Login failed")
+                account.value = account.value.copy(isLoading = false, error = it.message?.let { text -> tr(text) } ?: tr("Login failed"))
             }
         }
     }
@@ -2494,7 +2571,7 @@ class MainViewModel(
             runCatching {
                 block()
                 if (!authInFlight) account.value = account.value.copy(isLoading = false)
-            }.onFailure { setAccountError(it.message ?: "The server did not answer") }
+            }.onFailure { setAccountError(it.message?.let { text -> tr(text) } ?: tr("The server did not answer")) }
         }
     }
 
@@ -2504,7 +2581,7 @@ class MainViewModel(
         viewModelScope.launch {
             runCatching { authRepository.register(email, password, marketingConsent) }.onFailure {
                 authInFlight = false
-                account.value = account.value.copy(isLoading = false, error = it.message ?: "Sign up failed")
+                account.value = account.value.copy(isLoading = false, error = it.message?.let { text -> tr(text) } ?: tr("Sign up failed"))
             }
         }
     }

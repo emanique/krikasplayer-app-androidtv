@@ -1,5 +1,6 @@
 package com.stremio.mobile.player
 
+import com.stremio.mobile.core.tr
 data class MpvTrackId(
     val kind: String,
     val mpvId: Int,
@@ -51,7 +52,7 @@ object MpvTrackParser {
                     id = if (type == "audio") MpvTrackId.audio(mpvId).encode() else MpvTrackId.subtitle(mpvId).encode(),
                     type = optionType,
                     label = buildTrackLabel(
-                        fallbackPrefix = if (type == "audio") "Track" else "Subtitles",
+                        fallbackPrefix = if (type == "audio") tr("Track") else tr("Subtitles"),
                         fallbackNumber = target.size + 1,
                         mpvId = mpvId,
                         title = title,
@@ -90,7 +91,7 @@ object MpvTrackParser {
             !language.isNullOrBlank() -> language.uppercase()
             else -> "$fallbackPrefix $fallbackNumber"
         }
-        val externalSuffix = if (external) "External" else "Embedded"
+        val externalSuffix = if (external) tr("External") else tr("Embedded")
         return "$base ($externalSuffix #$mpvId)"
     }
 }

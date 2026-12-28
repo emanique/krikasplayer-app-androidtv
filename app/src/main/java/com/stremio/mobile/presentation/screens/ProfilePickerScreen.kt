@@ -1,5 +1,6 @@
 package com.stremio.mobile.presentation.screens
 
+import com.stremio.mobile.core.tr
 import com.stremio.mobile.presentation.components.LayerBackHandler
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
@@ -85,7 +86,7 @@ fun ProfilePickerScreen(
             verticalArrangement = Arrangement.spacedBy(28.dp),
         ) {
             Text(
-                "Who's watching?",
+                tr("Who's watching?"),
                 color = TextPrimary,
                 fontSize = 30.sp,
                 fontWeight = FontWeight.Bold,
@@ -110,14 +111,14 @@ fun ProfilePickerScreen(
                 }
             }
             Text(
-                text = state.error ?: if (state.isLoading) "Loading..." else "",
+                text = state.error ?: if (state.isLoading) tr("Loading...") else "",
                 color = if (state.error != null) Color(0xFFE57373) else MutedText,
                 fontSize = 13.sp,
                 textAlign = TextAlign.Center,
             )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)) {
-                ThemedButton(text = "Manage profiles", onClick = onManage)
-                ThemedTextButton("Log out", onLogout)
+                ThemedButton(text = tr("Manage profiles"), onClick = onManage)
+                ThemedTextButton(tr("Log out"), onLogout)
             }
         }
     }
@@ -125,8 +126,8 @@ fun ProfilePickerScreen(
     pinFor?.let { profile ->
         var pin by remember(profile) { mutableStateOf("") }
         ProfileDialog(
-            title = "PIN of ${profile.name}",
-            confirm = "Switch",
+            title = tr("PIN of %s", profile.name),
+            confirm = tr("Switch"),
             isValid = pin.isNotEmpty(),
             onConfirm = {
                 pinFor = null
@@ -169,7 +170,7 @@ private fun PickerProfile(profile: AccountProfile, onClick: () -> Unit) {
         ) { ProfileImage(profile.imageUrl, profile.name, 92.dp) }
         Text(profile.name, color = TextPrimary, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(
-            listOfNotNull("Admin".takeIf { profile.isMaster }, "PIN".takeIf { profile.hasPin }).joinToString(" \u00b7 "),
+            listOfNotNull(tr("Admin").takeIf { profile.isMaster }, "PIN".takeIf { profile.hasPin }).joinToString(" \u00b7 "),
             color = AccentPurple,
             fontSize = 12.sp,
         )

@@ -1,5 +1,6 @@
 package com.stremio.mobile.presentation.screens
 
+import com.stremio.mobile.core.tr
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -381,7 +382,7 @@ private fun TvFeaturedEntry(item: CatalogItem, isShown: Boolean) {
             overflow = TextOverflow.Ellipsis,
         )
         Text(
-            text = listOfNotNull(item.releaseInfo, item.imdbRating?.let { "IMDb $it" }).joinToString("  "),
+            text = listOfNotNull(item.releaseInfo?.let { tr(it) }, item.imdbRating?.let { "IMDb $it" }).joinToString("  "),
             color = if (isShown) OnAccent else DarkMutedText,
             fontSize = 10.sp,
             lineHeight = 12.sp,
@@ -412,7 +413,7 @@ private fun TvFeaturedPicture(item: CatalogItem) {
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = listOfNotNull(item.releaseInfo, item.imdbRating?.let { "IMDb $it" }).joinToString("  "),
+                    text = listOfNotNull(item.releaseInfo?.let { tr(it) }, item.imdbRating?.let { "IMDb $it" }).joinToString("  "),
                     color = DarkMutedText,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -465,7 +466,7 @@ private fun TvShelfRow(
                 ) {
                     TitleMark(20.dp)
                     Text(
-                        text = shelf.title,
+                        text = tr(shelf.title),
                         color = TextPrimary,
                         fontSize = 20.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -519,7 +520,7 @@ private fun TvShelfRow(
                             .clickable(onClick = shelf.onSeeAll),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(text = "See all", color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                        Text(text = tr("See all"), color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Medium)
                     }
                 }
             }
@@ -760,7 +761,7 @@ private fun TvFilterBar(
             ) {
                 Icon(
                     imageVector = if (isGrid) Icons.AutoMirrored.Outlined.ViewList else Icons.Outlined.GridView,
-                    contentDescription = if (isGrid) "Show rows" else "Show grid",
+                    contentDescription = if (isGrid) tr("Show rows") else tr("Show grid"),
                     tint = if (isFocused) OnAccent else TextPrimary,
                     modifier = Modifier.size(if (isGrid) 21.dp else 17.dp),
                 )
@@ -974,17 +975,17 @@ internal fun TvDiscoverFilters(discover: CatalogWithFilters?, onSelect: (Resourc
         if (selectable.types.isNotEmpty()) {
             val options = selectable.types.map { typeLabel(it.type) }
             val selected = selectable.types.indexOfFirst { it.selected }
-            TvFilter("Type", options.getOrElse(selected) { "Type" }, options, selected) { onSelect(selectable.types[it].request) }
+            TvFilter(tr("Type"), options.getOrElse(selected) { tr("Type") }, options, selected) { onSelect(selectable.types[it].request) }
         }
         if (selectable.catalogs.isNotEmpty()) {
-            val options = selectable.catalogs.map { it.name }
+            val options = selectable.catalogs.map { tr(it.name) }
             val selected = selectable.catalogs.indexOfFirst { it.selected }
-            TvFilter("Catalog", options.getOrElse(selected) { "Catalog" }, options, selected) { onSelect(selectable.catalogs[it].request) }
+            TvFilter(tr("Catalog"), options.getOrElse(selected) { tr("Catalog") }, options, selected) { onSelect(selectable.catalogs[it].request) }
         }
         selectable.extra.filter { it.options.isNotEmpty() }.forEach { extra ->
-            val options = extra.options.map { it.value ?: "All ${extra.name}s" }
+            val options = extra.options.map { option -> option.value?.let { tr(it) } ?: tr("All %ss", tr(extra.name)) }
             val selected = extra.options.indexOfFirst { it.selected }
-            TvFilter(extra.name.replaceFirstChar { it.uppercase() }, options.getOrElse(selected) { "All ${extra.name}s" }, options, selected) {
+            TvFilter(tr(extra.name).replaceFirstChar { it.uppercase() }, options.getOrElse(selected) { tr("All %ss", tr(extra.name)) }, options, selected) {
                 onSelect(extra.options[it].request)
             }
         }
@@ -998,12 +999,12 @@ internal fun TvLibraryFilters(library: LibraryWithFilters?, onSelect: (LibraryWi
         if (selectable.types.isNotEmpty()) {
             val options = selectable.types.map { typeLabel(it.type) }
             val selected = selectable.types.indexOfFirst { it.selected }
-            TvFilter("Type", options.getOrElse(selected) { "All Types" }, options, selected) { onSelect(selectable.types[it].request) }
+            TvFilter(tr("Type"), options.getOrElse(selected) { tr("All Types") }, options, selected) { onSelect(selectable.types[it].request) }
         }
         if (selectable.sorts.isNotEmpty()) {
             val options = selectable.sorts.map { librarySortLabel(it.sort) }
             val selected = selectable.sorts.indexOfFirst { it.selected }
-            TvFilter("Sort", options.getOrElse(selected) { "Sort" }, options, selected) { onSelect(selectable.sorts[it].request) }
+            TvFilter(tr("Sort"), options.getOrElse(selected) { tr("Sort") }, options, selected) { onSelect(selectable.sorts[it].request) }
         }
     }
 }

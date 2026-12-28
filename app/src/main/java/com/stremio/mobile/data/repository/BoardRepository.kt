@@ -71,7 +71,7 @@ class BoardRepository(private val core: StremioCore) {
                 name = item.name,
                 poster = item.poster,
                 background = null,
-                releaseInfo = item.state.videoId?.let { "Episode" },
+                releaseInfo = item.state.videoId?.takeIf { item.type == "series" }?.let { "Episode" },
                 imdbRating = null,
                 progress = progressVal,
                 watched = item.watched,

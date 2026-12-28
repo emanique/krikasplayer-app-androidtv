@@ -1,5 +1,6 @@
 package com.stremio.mobile.data.repository
 
+import com.stremio.mobile.core.tr
 import android.content.Context
 import com.stremio.mobile.server.ServerAddons
 import com.stremio.mobile.server.ServerSelectionStore
@@ -148,6 +149,38 @@ class AccountProfilesRepository(context: Context) {
         )
     }
 
+    suspend fun isMaster(key: String): Boolean = withContext(Dispatchers.IO) { getUser(key).isNull("parent_id") }
+
+    /**
+     * Adds what [people] have on another server to the main account of the server in use: the first one to
+     * the account itself, and each other to the profile with the same name, or to a new one. What is
+     * newer on the server stays, and so do the profiles with a PIN where they were.
+     */
+    suspend fun bring(people: List<AccountOffer.Person>) {
+        val key = masterKey() ?: throw IOException(tr("Log in with the main account first"))
+        people.firstOrNull()?.let { import(key, it) }
+        people.drop(1).filterNot { it.hasPin }.forEach { person ->
+            val profile = profileNamed(key, person.name) ?: run {
+                create(person.name, person.avatar, pin = "")
+                profileNamed(key, person.name) ?: throw IOException(tr("The profile %s could not be made", person.name))
+            }
+            // One with a PIN is of somebody, who may not be who is here now.
+            if (profile.hasPin) return@forEach
+            val own = authenticate(profile, pin = "")
+            import(own, person)
+            withContext(Dispatchers.IO) { runCatching { call("logout", JSONObject().put("authKey", own)) } }
+        }
+    }
+
+    private suspend fun profileNamed(key: String, name: String): AccountProfile? = withContext(Dispatchers.IO) {
+        parseProfiles(getUser(key), currentId = "").firstOrNull { !it.isMaster && it.name.equals(name.trim(), ignoreCase = true) }
+    }
+
+    private suspend fun import(key: String, person: AccountOffer.Person) {
+        if (person.data.length() == 0) return
+        withContext(Dispatchers.IO) { call("importData", JSONObject().put("authKey", key).put("data", person.data)) }
+    }
+
     /** Returns the key to log in with as [profile]. */
     suspend fun authenticate(profile: AccountProfile, pin: String): String {
         if (profile.isMaster && !profile.hasPin) masterKey()?.let { return it }
@@ -166,7 +199,7 @@ class AccountProfilesRepository(context: Context) {
     private fun masterKeyName() = "$MASTER_KEY:${AccountSessions.hostOf(ServerSelectionStore.current)}"
 
     private suspend fun send(path: String, body: JSONObject): JSONObject = withContext(Dispatchers.IO) {
-        val key = masterKey() ?: throw IOException("Log in with the main account to manage its profiles")
+        val key = masterKey() ?: throw IOException(tr("Log in with the main account to manage its profiles"))
         call(path, body.put("authKey", key))
     }
 

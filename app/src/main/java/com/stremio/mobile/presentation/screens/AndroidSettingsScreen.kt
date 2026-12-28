@@ -1,5 +1,6 @@
 package com.stremio.mobile.presentation.screens
 
+import com.stremio.mobile.core.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -27,10 +28,10 @@ fun AndroidSettingsScreen(
         modifier = Modifier.padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        SettingsHeader(title = "Android Settings", onBack = onBack)
+        SettingsHeader(title = tr("Android Settings"), onBack = onBack)
 
         Text(
-            text = "SYSTEM & INTEGRATION",
+            text = tr("SYSTEM & INTEGRATION"),
             color = MutedText,
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
@@ -38,28 +39,28 @@ fun AndroidSettingsScreen(
         )
 
         SettingsToggleRow(
-            title = "Auto-Start Server on Boot",
+            title = tr("Auto-Start Server on Boot"),
             checked = isAutoStartOnBoot,
             onCheckedChange = onSetAutoStartOnBoot,
-            description = "Start the local torrent streaming server when your phone boots"
+            description = tr("Start the local torrent streaming server when your phone boots")
         )
 
         SettingsToggleRow(
-            title = "Server Foreground Service",
+            title = tr("Server Foreground Service"),
             checked = isServerInForeground,
             onCheckedChange = onSetServerInForeground,
-            description = "Run server as a foreground service with notification (prevents Android from killing it)"
+            description = tr("Run server as a foreground service with notification (prevents Android from killing it)")
         )
 
         SettingsToggleRow(
-            title = "Keep Screen On",
+            title = tr("Keep Screen On"),
             checked = isKeepScreenOn,
             onCheckedChange = onSetKeepScreenOn,
-            description = "Prevent the screen from turning off during video playback"
+            description = tr("Prevent the screen from turning off during video playback")
         )
 
         Text(
-            text = "NETWORK & DATA USAGE",
+            text = tr("NETWORK & DATA USAGE"),
             color = MutedText,
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
@@ -67,10 +68,10 @@ fun AndroidSettingsScreen(
         )
 
         SettingsToggleRow(
-            title = "Mobile Data warning",
+            title = tr("Mobile Data warning"),
             checked = isMobileDataWarning,
             onCheckedChange = onSetMobileDataWarning,
-            description = "Warn before streaming movies or TV shows over cellular connections"
+            description = tr("Warn before streaming movies or TV shows over cellular connections")
         )
     }
 }

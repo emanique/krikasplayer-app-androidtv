@@ -1,5 +1,6 @@
 package com.stremio.mobile.presentation.components
 
+import com.stremio.mobile.core.tr
 import com.stremio.mobile.core.theme.StremioBackground
 import com.stremio.mobile.core.theme.DarkBackground
 import com.stremio.mobile.core.theme.AppThemes
@@ -169,7 +170,7 @@ fun FeaturedHeroCard(
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        text = listOfNotNull(item.releaseInfo, item.imdbRating?.let { "IMDb $it" })
+                        text = listOfNotNull(item.releaseInfo?.let { tr(it) }, item.imdbRating?.let { "IMDb $it" })
                             .joinToString("  "),
                         color = DarkMutedText,
                         fontSize = 13.sp,

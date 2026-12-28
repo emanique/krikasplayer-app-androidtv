@@ -1,5 +1,6 @@
 package com.stremio.mobile.presentation.components
 
+import com.stremio.mobile.core.tr
 import com.stremio.mobile.core.theme.TextPrimary
 import com.stremio.mobile.core.theme.OnAccent
 import com.stremio.mobile.core.theme.SearchBackground
@@ -79,7 +80,7 @@ fun PosterShelf(
         ) {
             TitleMark(17.dp)
             Text(
-                text = shelf.title,
+                text = tr(shelf.title),
                 modifier = Modifier.padding(start = 9.dp).weight(1f),
                 color = TextPrimary,
                 fontSize = 18.sp,
@@ -94,7 +95,7 @@ fun PosterShelf(
                     modifier = Modifier.clickable(onClick = onSeeAllClick)
                 ) {
                     Text(
-                        text = "See all",
+                        text = tr("See all"),
                         color = MutedText,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
@@ -125,7 +126,7 @@ fun PosterShelf(
                 shelf.items.isEmpty() -> {
                     item(contentType = "empty") {
                         Text(
-                            text = shelf.error ?: "No items available",
+                            text = shelf.error ?: tr("No items available"),
                             color = MutedText,
                             modifier = Modifier.padding(start = 18.dp),
                         )
@@ -369,7 +370,7 @@ private fun CinemaBadge(modifier: Modifier = Modifier) {
             modifier = Modifier.size(10.dp),
         )
         Text(
-            text = "IN CINEMA",
+            text = tr("IN CINEMA"),
             color = Color.White,
             fontSize = 8.sp,
             fontWeight = FontWeight.ExtraBold,
