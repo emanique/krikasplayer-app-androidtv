@@ -30,9 +30,10 @@
 | 🎬 **Two players** | ExoPlayer and MPV, with hardware decoding |
 | ⭐ **Featured now** | A highlight at the top of Home, as in the other apps |
 | 🎞️ **MyPlaylist** | The films kept by the chosen server, as a catalogue in every account and profile |
-| ▶️ **Continue Watching** | Opens the source the server already has, also for a film started on another device (central server 1.0.8 or newer) |
-| 📡 **Live TV** | The IPTV channels of the central server, with their guide in the player and up to a minute to go back |
+| ▶️ **Continue Watching** | Goes on where you stopped, with the same source, also when you started on another device of the account |
+| 📡 **Live TV** | The IPTV channels of the central server, with their guide in the player; go back in the broadcast and return to live |
 | 💬 **Subtitles** | Size, colours and position, and live Portuguese ones made by the central server |
+| 👤 **Accounts** | Kept by your own server: there is no outside service. Several main accounts, each with its profiles |
 | 👥 **Profiles** | Those of the account; sub-profiles get the add-ons of the main one and keep their own |
 | 📊 **Server Config** | Dashboard, cache and settings of the server, without leaving the app |
 
@@ -47,14 +48,14 @@ The central server brings its own add-ons. The apps and the web player ask it wh
 | 📡 **IPTV** | The live channels of your own lists, with their programme guide | Discover, with one entry for each list and its groups as a filter |
 
 <details>
-<summary><b>📡 More about IPTV</b> (central server 1.0.9 or newer)</summary>
+<summary><b>📡 More about IPTV</b></summary>
 
 - **Your lists:** an M3U link, an M3U file or an Xtream account. The guide comes with the list, or from an XMLTV address of your choice.
 - **Your order:** hide groups or channels, rename them and put the favourites first.
 - **Private:** the address and the account stay on the server. The players only ever talk to it.
 - **One connection for each channel:** several people on the same channel count as one for the provider, and the connection closes soon after the last one leaves.
 - **Original quality:** the channel is only converted when the player cannot show it as it comes.
-- **Where to set it up:** in the web player, **Settings → Server Config → IPTV**. After that you can watch in all the apps, from Windows 1.1.4 and Android 1.3.5 on.
+- **Where to set it up:** in the web player, **Settings → Server Config → IPTV**. After that you can watch in all the apps.
 
 No channels or lists are included: a new installation starts empty.
 
@@ -106,7 +107,8 @@ Solid lines are used while you watch; dotted lines are code shared when each pro
 | Works without a central server | ✅ | ✅ | ✅ | |
 | Finds the central server on the network | ✅ | ✅ | ✅ | comes from it |
 | MyPlaylist: the films the server keeps, in every account | ✅ | ✅ | ✅ | ✅ |
-| Continue Watching uses the source the server already has | ✅ | ✅ | ✅ | ✅ |
+| Continue Watching: same source and same minute on any screen of the account | ✅ | ✅ | ✅ | ✅ |
+| Accounts and profiles kept by your own server | ✅ | ✅ | ✅ | ✅ |
 | Live TV with programme guide (IPTV) | ✅ | ✅ | ✅ | ✅ |
 | Installs the add-ons of the server by itself | ✅ | ✅ | ✅ | ✅ |
 | Server Config: dashboard, cache and settings | ✅ | ✅ | ✅ | ✅ |
@@ -117,19 +119,24 @@ Solid lines are used while you watch; dotted lines are code shared when each pro
 
 ## 🚀 Install
 
-1. On the TV, open the browser or an app such as Downloader and go to [the latest release](https://github.com/emanique/krikasplayer-app-androidtv/releases/latest).
-2. Get the APK for your device:
+You need a TV or box with Android TV or Google TV, version 7.0 or newer.
+
+1. On the TV, install a browser or an app such as **Downloader** from the store of the TV.
+2. In it, open [the latest release](https://github.com/emanique/krikasplayer-app-androidtv/releases/latest) and download the APK for your device:
 
    | File | For |
    | --- | --- |
-   | `…-armeabi-v7a-release.apk` | 32-bit boxes, such as the Xiaomi Mi Box |
+   | `…-armeabi-v7a-release.apk` | 32-bit boxes, such as the Xiaomi Mi Box. If you are not sure, start with this one |
    | `…-arm64-v8a-release.apk` | 64-bit boxes and TVs |
 
-3. Open it. Android asks once for permission to install apps from that source.
-4. Create your account in the app. It is kept in the server you chose, or on the device itself: there is no outside service.
+3. Open the file. The first time, Android asks for permission to install apps from that source: allow it, go back and choose **Install**.
+4. Open **KriKas Player** and create your account. It is kept in the server you chose, or on the TV itself: there is no outside service.
 
-> [!NOTE]
-> The app looks for new versions in the releases of this repository, and Android asks you to confirm each one.
+If Android says that the app is not compatible or was not installed, try the other file.
+
+### ⬆️ Update
+
+The app looks for new versions in the releases of this repository and offers them; Android asks you to confirm each one. You can also install the new APK over the old one. The account and the settings stay. **Do not uninstall before updating.**
 
 ## 🔁 Coming from an older version
 
@@ -142,6 +149,32 @@ A new installation uses the server inside the app, so there is nothing to set up
 1. Install the [Central Server](https://github.com/emanique/krikasplayer-central-server) on a computer that stays on.
 2. In the app, open **Settings → Streaming Server** and press **Search for servers on the network**, or type the address.
 3. Choose the server that was found. The one inside the app then stays off. The app keeps the certificate of that server by itself, and warns you if it ever changes.
+
+## 🗑️ Uninstall
+
+Open the **Settings** of the TV, then **Apps → See all apps → KriKas Player → Uninstall**. The names change a little from one brand to another.
+
+| What | After uninstalling |
+| --- | --- |
+| The app, the server inside it and its cache | Deleted from the TV or box |
+| Accounts and library **kept on the TV or box** | Deleted with the app, and cannot be recovered |
+| Accounts and library **kept on a central server** | Stay on that server. Install again, sign in, and they are there |
+
+> [!TIP]
+> To keep a library that is only on this TV or box, change to a central server before uninstalling: the app asks whether to bring the library, the add-ons and the profiles. Profiles with a PIN are not brought.
+
+<details>
+<summary><b>🇵🇹 Instalar e desinstalar, em português</b></summary>
+
+**Instalar:** na TV, abra a última versão num browser ou na app **Downloader**, descarregue o APK (`armeabi-v7a` para a maioria das boxes de 32 bits, `arm64-v8a` para as de 64) e abra-o. Autorize a instalação a partir dessa origem e escolha **Instalar**.
+
+**Actualizar:** a app avisa quando há uma versão nova. Não é preciso desinstalar a antiga.
+
+**Desinstalar:** **Definições → Aplicações → Ver todas as aplicações → KriKas Player → Desinstalar**.
+
+O que está guardado só neste aparelho (contas e biblioteca) apaga-se com a app. O que está no servidor central fica lá: basta voltar a instalar e entrar na conta.
+
+</details>
 
 ## 🛠️ Build
 
