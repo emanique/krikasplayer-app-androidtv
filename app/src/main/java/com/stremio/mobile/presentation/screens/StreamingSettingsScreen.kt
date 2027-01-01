@@ -165,7 +165,7 @@ fun StreamingSettingsScreen(
                 selectedValue = cacheSize,
                 options = cacheSizes,
                 onSelect = { onUpdateServerSettings(serverSettings.copy(cacheSize = it)) },
-                description = tr("Disk cache allocated for torrent file buffers")
+                description = tr("The space that films may take on this device. Disabled: a film plays but is not kept, and goes on later from the position where it stopped.")
             )
 
             SettingsDropdownRow(

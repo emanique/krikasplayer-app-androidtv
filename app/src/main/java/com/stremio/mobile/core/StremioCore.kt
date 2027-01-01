@@ -2,6 +2,7 @@ package com.stremio.mobile.core
 
 import android.content.Context
 import timber.log.Timber
+import com.stremio.mobile.player.StreamLinks
 import com.stremio.mobile.server.ServerSelectionStore
 import com.stremio.core.Core
 import com.stremio.core.Field
@@ -318,6 +319,12 @@ class StremioCore(context: Context) {
         dispatch(action, Field.CTX)
     }
 
+    /** Back to the beginning: the title leaves Continue Watching and stays in the library. */
+    fun dismissFromContinueWatching(id: String) {
+        dispatch(Action(Action.Type.Ctx(ActionCtx(ActionCtx.Args.RewindLibraryItem(id)))), Field.CTX)
+        dispatch(Action(Action.Type.Ctx(ActionCtx(ActionCtx.Args.DismissNotificationItem(id)))), Field.CTX)
+    }
+
     fun syncLibrary() {
         val action = Action(Action.Type.Ctx(ActionCtx(ActionCtx.Args.SyncLibraryWithApi(pbandk.wkt.Empty()))))
         dispatch(action, Field.CTX)
@@ -596,7 +603,8 @@ class StremioCore(context: Context) {
             is Stream.Source.Url -> source.value.url
             is Stream.Source.Tramvai -> {
                 val t = source.value
-                "${ServerSelectionStore.current}/${t.infoHash}/${t.fileIdx ?: STREAMING_SERVER_AUTO_FILE_INDEX}"
+                "${ServerSelectionStore.current}/${t.infoHash}/${t.fileIdx ?: STREAMING_SERVER_AUTO_FILE_INDEX}" +
+                    StreamLinks.trackersQuery(t.announce)
             }
             is Stream.Source.External -> source.value.externalUrl
             else -> null

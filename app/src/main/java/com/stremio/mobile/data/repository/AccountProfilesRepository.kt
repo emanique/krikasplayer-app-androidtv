@@ -84,7 +84,8 @@ class AccountProfilesRepository(context: Context) {
                 }.getOrNull()
             }
             val server = serverUrl?.let { url ->
-                ServerAddons.paths(fromServer("$url/${ServerAddons.LIST}")).mapNotNull { serverAddon("$url/$it") }
+                ServerAddons.paths(fromServer("$url/${ServerAddons.LIST}"), onDevice = url == ServerSelectionStore.LOCAL_URL)
+                    .mapNotNull { serverAddon("$url/$it") }
             }.orEmpty()
             val next = AccountAddons.merge(own, main, server)
             if (AccountAddons.same(own, next)) return@runCatching

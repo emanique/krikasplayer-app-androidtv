@@ -24,8 +24,12 @@ object ServerAddons {
             ?: NEW.find(transportUrl)?.value?.takeIf { transportUrl.endsWith("/$it") }
     }
 
-    /** The add-ons to ask a server for, from its [answer] to [LIST], null when it has none. */
-    fun paths(answer: JSONObject?): List<String> {
+    /**
+     * The add-ons to ask a server for, from its [answer] to [LIST], null when it has none. The server
+     * [onDevice], inside the app, has the films it keeps, and nothing to make subtitles or television with.
+     */
+    fun paths(answer: JSONObject?, onDevice: Boolean = false): List<String> {
+        if (onDevice) return KNOWN.take(1)
         val list = answer?.optJSONArray("paths") ?: return KNOWN
         return List(list.length()) { list.optString(it).trimStart('/') }
             .filter { path("/$it") == it }

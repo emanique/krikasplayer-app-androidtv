@@ -47,7 +47,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.stremio.mobile"
+        applicationId = "com.krikasplayer.app"
         minSdk = 24
         targetSdk = 37
         versionCode = stringPropertyOrEnv("VERSION_CODE")?.toIntOrNull() ?: 1

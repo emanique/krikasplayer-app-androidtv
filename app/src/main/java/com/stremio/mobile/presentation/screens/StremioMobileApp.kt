@@ -178,6 +178,7 @@ fun StremioMobileApp(viewModel: MainViewModel) {
                     onOpenDetails = openItem,
                     onCloseDetails = viewModel::closeDetails,
                     onToggleLibrary = viewModel::toggleLibrary,
+                    onDismissContinueWatching = viewModel::dismissFromContinueWatching,
                     onOpenContinueWatching = if (isTvLayout) viewModel::openTvDetails else viewModel::openContinueWatching,
                     onOpenStreams = viewModel::openStreams,
                     onStartServer = viewModel::startServer,
@@ -844,6 +845,7 @@ private fun BoardScreen(
     onCloseDetails: () -> Unit,
     onToggleLibrary: (CatalogItem) -> Unit,
     onOpenContinueWatching: (CatalogItem) -> Unit,
+    onDismissContinueWatching: (CatalogItem) -> Unit,
     onOpenStreams: (CatalogItem) -> Unit,
     onStartServer: () -> Unit,
     onStopServer: () -> Unit,
@@ -976,6 +978,12 @@ private fun BoardScreen(
     val posterColumns = if (isTv) 7 else 3
     val listState = rememberLazyListState()
     val contentFocus = remember { FocusRequester() }
+    val continueActions = ContinueActions(
+        onPlay = onOpenContinueWatching,
+        // Without the mark nothing starts by itself in the details.
+        onDetails = { onOpenDetails(it.copy(isContinueWatching = false)) },
+        onDismiss = onDismissContinueWatching,
+    )
     var wasProfilePickerOpen by remember { mutableStateOf(false) }
     LaunchedEffect(isProfilePickerOpen) {
         if (isTv && wasProfilePickerOpen && !isProfilePickerOpen) {
@@ -1022,6 +1030,7 @@ private fun BoardScreen(
                     state = state,
                     contentFocus = contentFocus,
                     onOpenDetails = onOpenDetails,
+                    continueActions = continueActions,
                     onOpenDiscoverCatalog = onOpenDiscoverCatalog,
                     onShelfVisible = onShelfVisible,
                     onLoadMoreDiscover = onLoadMoreDiscover,
@@ -1069,7 +1078,18 @@ private fun BoardScreen(
                             PosterShelf(
                                 shelf = state.continueWatching,
                                 mode = ShelfMode.Continue,
-                                onItemClick = onOpenContinueWatching
+                                onItemClick = onOpenContinueWatching,
+                                continueActions = continueActions,
+                            )
+                        }
+                    }
+                    if (state.continueWatchingLive.items.isNotEmpty()) {
+                        item(contentType = "shelf") {
+                            PosterShelf(
+                                shelf = state.continueWatchingLive,
+                                mode = ShelfMode.Continue,
+                                onItemClick = onOpenContinueWatching,
+                                continueActions = continueActions,
                             )
                         }
                     }
@@ -1491,6 +1511,7 @@ private fun TvSections(
     state: com.stremio.mobile.presentation.state.MainUiState,
     contentFocus: FocusRequester,
     onOpenDetails: (CatalogItem) -> Unit,
+    continueActions: ContinueActions,
     onOpenDiscoverCatalog: (com.stremio.core.types.addon.ResourceRequest, String) -> Unit,
     onShelfVisible: (Int) -> Unit,
     onLoadMoreDiscover: () -> Unit,
@@ -1520,7 +1541,10 @@ private fun TvSections(
                 gridKey = "library",
             )
             else -> {
-                val continueWatching = listOf(state.continueWatching.toTvShelf(key = "continue"))
+                val continueWatching = listOf(
+                    state.continueWatching.toTvShelf(key = "continue"),
+                    state.continueWatchingLive.toTvShelf(key = "continue-live"),
+                ).map { it.copy(continueActions = continueActions) }
                 TvBrowseScreen(
                     shelves = continueWatching + state.boardShelves.mapIndexed { index, shelf ->
                         val request = shelf.seeAllRequest

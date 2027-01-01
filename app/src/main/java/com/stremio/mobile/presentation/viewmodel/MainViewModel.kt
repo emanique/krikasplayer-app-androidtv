@@ -24,7 +24,7 @@ import com.stremio.mobile.data.model.*
 import com.stremio.mobile.data.repository.*
 import com.stremio.mobile.player.PlaybackState
 import com.stremio.mobile.player.ExternalSubtitle
-import com.stremio.mobile.player.openLink
+import com.stremio.mobile.player.openWebPage
 import com.stremio.mobile.player.LanguageCatalog
 import com.stremio.mobile.player.PlayerEngine
 import com.stremio.mobile.player.PlayerSubtitleStyle
@@ -85,6 +85,7 @@ private const val NEXT_EPISODE_SOURCE_WAIT_MS = 6_000L
 /** How long the details of a series may take to bring its episodes. */
 const val EPISODES_TIMEOUT_MS = 15_000L
 
+private const val LIVE_TITLE = "Live TV continue watching"
 private const val GUIDE_REFRESH_MS = 10 * 60_000L
 private const val GUIDE_RETRY_MS = 60_000L
 
@@ -132,6 +133,10 @@ class MainViewModel(
     private val noSeedsReason = MutableStateFlow<String?>(null)
     private val selectedDetails = MutableStateFlow<MetaDetails?>(null)
     private val continueWatching = MutableStateFlow(CatalogShelf(title = "Continue Watching"))
+    private val continueWatchingLive = MutableStateFlow(CatalogShelf(title = LIVE_TITLE, isLoading = false))
+    private val liveChannels = LiveChannels()
+    private var knownChannels = emptyList<CatalogItem>()
+    private var liveChannelsJob: Job? = null
     private val boardShelves = MutableStateFlow<List<CatalogShelf>>(emptyList())
     private val requestedRequests = RecentRequests()
     /** The rows of the board on the screen, as far as known: the last ones shown. */
@@ -288,6 +293,7 @@ class MainViewModel(
             _updateState,
             isAutoUpdateEnabled,
             playerUiStyle,
+            continueWatchingLive,
         )
     ) { values ->
         MainUiState(
@@ -337,6 +343,7 @@ class MainViewModel(
             preferredQuality = values[34] as String,
             globalUiStyle = values[35] as String,
             playerUiStyle = values[51] as String,
+            continueWatchingLive = values[52] as CatalogShelf,
             glassEffectsMode = values[36] as String,
             isAutoSwitchOnDeadStream = values[37] as Boolean,
             showNoSeedsBanner = values[38] as Boolean,
@@ -622,8 +629,8 @@ class MainViewModel(
         }
         viewModelScope.launch {
             combine(serverController.state, account) { server, account ->
-                // Add-ons belong to the account: one at 127.0.0.1 would not work on the other devices.
-                val baseUrl = (server as? StreamingServerState.Ready)?.baseUrl?.takeIf { it != ServerSelectionStore.LOCAL_URL }
+                // Each server has its own accounts, so the one of this device can also have its add-ons at 127.0.0.1.
+                val baseUrl = (server as? StreamingServerState.Ready)?.baseUrl
                 account.authKey?.let { it to baseUrl }
             }.distinctUntilChanged().collectLatest { opened ->
                 val (key, baseUrl) = opened ?: return@collectLatest
@@ -1211,7 +1218,34 @@ class MainViewModel(
     private fun observeContinueWatching() {
         viewModelScope.launch {
             boardRepository.getContinueWatchingFlow().collect { cwShelf ->
-                continueWatching.value = cwShelf
+                val (channels, titles) = cwShelf.items.partition { it.isChannel }
+                continueWatching.value = cwShelf.copy(items = titles)
+                knownChannels = channels
+                refreshLiveChannels()
+            }
+        }
+    }
+
+    /** The channels have a row of their own, with what is on now in each one. */
+    private fun refreshLiveChannels() {
+        fun show() {
+            continueWatchingLive.value = CatalogShelf(title = LIVE_TITLE, items = liveChannels.cards(System.currentTimeMillis()), isLoading = false)
+        }
+        liveChannelsJob?.cancel()
+        liveChannelsJob = viewModelScope.launch(Dispatchers.Default) {
+            // The second time is for what this device was still sending to the account.
+            for (waitMs in listOf(300L, 4_000L)) {
+                delay(waitMs)
+                liveChannels.load(account.value.authKey, knownChannels)
+                show()
+                liveChannels.loadGuides(System.currentTimeMillis())
+                show()
+            }
+            while (true) {
+                delay(60_000)
+                if (continueWatchingLive.subscriptionCount.value == 0) continue
+                liveChannels.loadGuides(System.currentTimeMillis())
+                show()
             }
         }
     }
@@ -1632,7 +1666,7 @@ class MainViewModel(
     fun playStream(option: StreamOption) {
         val page = option.page
         if (page != null) {
-            if (!appContext.openLink(page)) {
+            if (!appContext.openWebPage(page)) {
                 Toast.makeText(appContext, tr("No app on this device opens this source."), Toast.LENGTH_LONG).show()
             }
             return
@@ -2403,6 +2437,22 @@ class MainViewModel(
         catalogRepository.rate(rating.takeIf { it != selectedDetails.value?.rating })
     }
 
+    /** Takes a title or channel out of Continue Watching, on every device of the account. */
+    fun dismissFromContinueWatching(item: CatalogItem) {
+        val key = account.value.authKey?.takeIf { item.isChannel }
+        if (key != null) {
+            liveChannels.hide(item.id)
+            continueWatchingLive.value = continueWatchingLive.value.let { shelf -> shelf.copy(items = shelf.items.filterNot { it.id == item.id }) }
+        }
+        catalogRepository.dismissFromContinueWatching(item.id)
+        if (key == null) return
+        viewModelScope.launch {
+            runCatching { liveChannels.dismiss(key, item.id) }
+                .onFailure { Timber.w("The channel was not taken out of the account: %s", it.javaClass.simpleName) }
+            refreshLibrary()
+        }
+    }
+
     fun toggleLibrary(
         item: CatalogItem,
         inLibrary: Boolean = library.value.items.any { it.id == item.id && it.type == item.type },
@@ -2607,6 +2657,7 @@ class MainViewModel(
     }
 
     fun refreshLibrary() {
+        refreshLiveChannels()
         viewModelScope.launch {
             try {
                 catalogRepository.syncLibrary()

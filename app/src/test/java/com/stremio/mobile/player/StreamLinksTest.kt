@@ -28,4 +28,22 @@ class StreamLinksTest {
         assertFalse(links("http://server/hlsv2/a/master.m3u8?x=1").canDownload)
         assertFalse(links("http://server/channel", isLive = true).canDownload)
     }
+
+    @Test
+    fun onlyWebPagesAreOpened() {
+        assertTrue(isWebPage("https://example.com/configure"))
+        assertTrue(isWebPage("HTTP://example.com"))
+        for (other in listOf("intent://x#Intent;end", "file:///sdcard/a", "content://a/b", "javascript:1", "")) {
+            assertFalse(other, isWebPage(other))
+        }
+    }
+
+    @Test
+    fun theServerLearnsTheTrackersOfASource() {
+        assertEquals("", StreamLinks.trackersQuery(emptyList()))
+        assertEquals(
+            "?tr=tracker%3Ahttp%3A%2F%2Fa%2Fannounce%3Fk%3D1%262&tr=dht%3Aabc",
+            StreamLinks.trackersQuery(listOf("tracker:http://a/announce?k=1&2", "dht:abc")),
+        )
+    }
 }

@@ -8,6 +8,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
@@ -26,6 +27,7 @@ import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.runtime.MutableState
 import androidx.compose.ui.graphics.drawscope.Stroke
 import com.stremio.mobile.presentation.components.LayerBackHandler
+import com.stremio.mobile.presentation.components.ContinueActions
 import android.content.Context
 import com.stremio.mobile.presentation.components.tryFocus
 import androidx.compose.foundation.layout.Column
@@ -57,6 +59,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -103,6 +106,7 @@ import com.stremio.mobile.presentation.components.GlassPill
 import com.stremio.mobile.presentation.components.CHANNEL_RATIO
 import com.stremio.mobile.presentation.components.ChannelName
 import com.stremio.mobile.presentation.components.ChannelPicture
+import com.stremio.mobile.presentation.components.LiveChannelPicture
 import com.stremio.mobile.presentation.components.TvRailWidth
 import com.stremio.mobile.presentation.components.requestTvFocus
 import com.stremio.mobile.presentation.components.tvFocusMemory
@@ -111,6 +115,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.window.Dialog
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import com.stremio.mobile.core.theme.DarkBackground
 import com.stremio.mobile.core.theme.DarkMutedText
 import com.stremio.mobile.core.theme.OnAccent
@@ -128,6 +133,8 @@ import androidx.compose.ui.graphics.drawOutline
 internal val TvContentStart = 14.dp
 private val PosterWidth = 147.dp
 private val PosterHeight = 215.dp
+/** Wider, for the name of the programme. */
+private val LiveWidth = 210.dp
 private val PosterGap = 21.dp
 private val PosterShape = PosterClaw
 private val FeaturedShape = clawShape(38.dp, 10.dp)
@@ -146,6 +153,7 @@ internal data class TvShelf(
     val items: List<CatalogItem>,
     val isLoading: Boolean = false,
     val onSeeAll: (() -> Unit)? = null,
+    val continueActions: ContinueActions? = null,
 )
 
 internal fun CatalogShelf.toTvShelf(key: String, onSeeAll: (() -> Unit)? = null) =
@@ -198,7 +206,8 @@ internal fun TvBrowseScreen(
     var hasFocus by remember { mutableStateOf(false) }
     val showsFeatured = featured.isNotEmpty() && !isInRows
     val featuredAlpha by animateFloatAsState(if (showsFeatured) 1f else 0f, label = "tvFeatured")
-    val previewItem = focusedItem?.takeIf { item -> visibleShelves.any { item in it.items } }
+    // As it is now: what a channel shows changes with the time.
+    val previewItem = focusedItem?.let { item -> visibleShelves.firstNotNullOfOrNull { shelf -> shelf.items.find { it.id == item.id && it.type == item.type } } }
         ?: visibleShelves.firstOrNull { it.items.isNotEmpty() }?.items?.first()
     val isReady = visibleShelves.firstOrNull()?.items?.isNotEmpty() == true
     LaunchedEffect(isReady) {
@@ -289,6 +298,7 @@ internal fun TvBrowseScreen(
                                     },
                                     onEndReached = onEndReached,
                                     onOpen = onOpen,
+                                    onLeave = { requestTvFocus(featuredCard.takeIf { featured.isNotEmpty() }, firstPoster) },
                                 )
                             }
                         }
@@ -453,8 +463,14 @@ private fun TvShelfRow(
     onFocused: (CatalogItem) -> Unit,
     onEndReached: () -> Unit,
     onOpen: (CatalogItem) -> Unit,
+    /** Takes the focus somewhere else, before the row goes away with its last card. */
+    onLeave: suspend () -> Unit,
 ) {
     val first = firstPoster ?: remember { FocusRequester() }
+    var menuItem by remember { mutableStateOf<CatalogItem?>(null) }
+    var isMenuOpen by remember { mutableStateOf(false) }
+    val neighbour = remember { FocusRequester() }
+    val scope = rememberCoroutineScope()
     val brightness by animateFloatAsState(if (isFocused) 1f else 0.5f, label = "tvRowBrightness")
     Column(modifier = Modifier.graphicsLayer { alpha = brightness }) {
         Box(modifier = Modifier.height(titleHeight), contentAlignment = Alignment.TopStart) {
@@ -472,6 +488,9 @@ private fun TvShelfRow(
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                     )
+                    if (shelf.continueActions != null && isFocused && shelf.items.isNotEmpty()) {
+                        Text(text = tr("Hold OK for more options"), color = MutedText, fontSize = 13.sp, maxLines = 1)
+                    }
                 }
             }
         }
@@ -492,6 +511,9 @@ private fun TvShelfRow(
             }
             return@Column
         }
+        val menuIndex = shelf.items.indexOfFirst { it.id == menuItem?.id && it.type == menuItem?.type }
+        // Where the focus goes when the card of the menu leaves the row.
+        val neighbourIndex = if (menuIndex < 0) -1 else if (menuIndex < shelf.items.lastIndex) menuIndex + 1 else menuIndex - 1
         LazyRow(
             modifier = Modifier.focusRestorer(first),
             // Lets the last poster also reach the place of the one in focus.
@@ -501,7 +523,14 @@ private fun TvShelfRow(
             itemsIndexed(shelf.items, key = { _, item -> "${item.type}-${item.id}" }) { index, item ->
                 TvPoster(
                     item = item,
-                    modifier = if (index == 0) Modifier.focusRequester(first) else Modifier,
+                    modifier = (if (index == 0) Modifier.focusRequester(first) else Modifier)
+                        .then(if (index == neighbourIndex) Modifier.focusRequester(neighbour) else Modifier),
+                    onHold = shelf.continueActions?.let {
+                        {
+                            menuItem = item
+                            isMenuOpen = true
+                        }
+                    },
                     onFocused = {
                         onFocused(item)
                         if (index >= shelf.items.size - 8) onEndReached()
@@ -525,15 +554,66 @@ private fun TvShelfRow(
                 }
             }
         }
+        val item = menuItem
+        if (isMenuOpen && item != null && shelf.continueActions != null) {
+            TvCardMenu(
+                title = item.name,
+                entries = shelf.continueActions.onDismissing {
+                    scope.launch {
+                        if (neighbourIndex >= 0) requestTvFocus(neighbour) else onLeave()
+                        shelf.continueActions.onDismiss(it)
+                        menuItem = null
+                    }
+                }.entries(item),
+                onClose = { isMenuOpen = false },
+            )
+        }
     }
 }
 
+/** The menu of a card. It opens with OK still held, and that OK must not choose anything. */
+@Composable
+private fun TvCardMenu(title: String, entries: List<Pair<String, () -> Unit>>, onClose: () -> Unit) {
+    var isReleased by remember { mutableStateOf(false) }
+    Dialog(onDismissRequest = onClose) {
+        Column(
+            modifier = Modifier
+                .width(390.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(DialogSurface)
+                .onPreviewKeyEvent { event ->
+                    if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) isReleased = true
+                    !isReleased
+                }
+                .padding(26.dp),
+        ) {
+            Text(
+                text = title,
+                color = TextPrimary,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(bottom = 16.dp),
+            )
+            entries.forEachIndexed { index, (label, action) ->
+                TvOption(label, isSelected = false, takesFocus = index == 0) {
+                    onClose()
+                    action()
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun TvPoster(
     item: CatalogItem,
     onFocused: () -> Unit,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onHold: (() -> Unit)? = null,
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(if (isFocused) 1.07f else 1f, label = "tvPosterScale")
@@ -545,7 +625,14 @@ private fun TvPoster(
                 isFocused = it.isFocused
                 if (it.isFocused) onFocused()
             }
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
+            .then(if (onHold != null) Modifier.onHeldOk(onHold) else Modifier)
+            .combinedClickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                // With a finger or a mouse.
+                onLongClick = onHold,
+                onClick = onClick,
+            )
             // Scaled inside the focus target, so that the row does not move with the scale.
             .graphicsLayer {
                 scaleX = scale
@@ -553,25 +640,46 @@ private fun TvPoster(
             }
             .then(
                 if (item.isChannel) {
-                    Modifier.width(PosterWidth)
+                    Modifier.width(if (onHold != null) LiveWidth else PosterWidth)
                 } else {
                     Modifier.size(PosterWidth, PosterHeight).clip(PosterShape).background(CardFallback).tvOutline(isFocused)
                 },
             ),
     ) {
-        if (item.isChannel) TvChannel(item, isOutlined = isFocused) else TvPosterPicture(item, watchedAlignment = Alignment.TopEnd)
+        if (item.isChannel) TvChannel(item, isOutlined = isFocused, isLive = onHold != null) else TvPosterPicture(item, watchedAlignment = Alignment.TopEnd)
+    }
+}
+
+/** OK held for a while, or the menu key of the remote control. */
+@Composable
+private fun Modifier.onHeldOk(onHold: () -> Unit): Modifier {
+    var isHeld by remember { mutableStateOf(false) }
+    return onPreviewKeyEvent { event ->
+        val isOk = event.key == Key.DirectionCenter || event.key == Key.Enter || event.key == Key.NumPadEnter
+        when {
+            event.type == KeyEventType.KeyDown && event.key == Key.Menu -> onHold()
+            event.type == KeyEventType.KeyDown && isOk && event.nativeKeyEvent.repeatCount > 0 -> {
+                if (!isHeld) onHold()
+                isHeld = true
+            }
+            // Letting it go is not a press, when the menu has not taken the keys yet.
+            event.type == KeyEventType.KeyUp && isOk && isHeld -> isHeld = false
+            else -> {
+                isHeld = false
+                return@onPreviewKeyEvent false
+            }
+        }
+        true
     }
 }
 
 /** The logo of a channel with its name below. */
 @Composable
-private fun TvChannel(item: CatalogItem, isOutlined: Boolean) {
+private fun TvChannel(item: CatalogItem, isOutlined: Boolean, isLive: Boolean = false) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        ChannelPicture(
-            item,
-            Modifier.fillMaxWidth().aspectRatio(CHANNEL_RATIO).clip(PosterShape).tvOutline(isOutlined),
-        )
-        ChannelName(item.name, fontSize = 13.sp)
+        val shape = Modifier.fillMaxWidth().aspectRatio(CHANNEL_RATIO).clip(PosterShape).tvOutline(isOutlined)
+        if (isLive) LiveChannelPicture(item, shape) else ChannelPicture(item, shape)
+        ChannelName(item.programme ?: item.name, fontSize = 13.sp)
     }
 }
 

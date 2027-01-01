@@ -140,7 +140,14 @@ The app looks for new versions in the releases of this repository and offers the
 
 ## 🔁 Coming from an older version
 
-The installed app offers this version as an update and keeps its settings. Accounts are now kept by your own server, so the first time you create one, or sign in with the one you already have there.
+**From 1.5.1 or older:** version 1.5.2 changed the internal name of the app, to `com.krikasplayer.app`, so Android treats it as a new one. This happens only once:
+
+1. Accounts kept only on this TV or box stay in the old app. To take them along, change to a central server in the old app first: it asks whether to bring the library, the add-ons and the profiles.
+2. Install the new version. It appears beside the old one.
+3. Open it, choose your server and sign in.
+4. Uninstall the old one.
+
+From then on the app updates over itself, as described above.
 
 ## 🔗 Use it with the central server
 
@@ -169,6 +176,8 @@ Open the **Settings** of the TV, then **Apps → See all apps → KriKas Player 
 **Instalar:** na TV, abra a última versão num browser ou na app **Downloader**, descarregue o APK (`armeabi-v7a` para a maioria das boxes de 32 bits, `arm64-v8a` para as de 64) e abra-o. Autorize a instalação a partir dessa origem e escolha **Instalar**.
 
 **Actualizar:** a app avisa quando há uma versão nova. Não é preciso desinstalar a antiga.
+
+**Vir da 1.5.1 ou anterior, uma única vez:** a 1.5.2 instala-se como app nova, ao lado da antiga. Abra-a, escolha o servidor, entre na conta e só depois desinstale a antiga. As contas guardadas só no aparelho ficam na antiga: para as trazer, mude primeiro para um servidor central.
 
 **Desinstalar:** **Definições → Aplicações → Ver todas as aplicações → KriKas Player → Desinstalar**.
 

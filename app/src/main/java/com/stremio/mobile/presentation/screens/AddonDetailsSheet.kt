@@ -1,11 +1,10 @@
 package com.stremio.mobile.presentation.screens
 
+import com.stremio.mobile.player.openWebPage
 import com.stremio.mobile.core.tr
 import com.stremio.mobile.core.theme.DialogSurface
 import com.stremio.mobile.core.theme.overlayTint
 import com.stremio.mobile.core.theme.TextPrimary
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -175,7 +174,7 @@ fun AddonDetailsSheet(
                             text = tr("Configure"),
                             onClick = {
                                 val url = addon.transportUrl.replace("manifest.json", "configure")
-                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                                context.openWebPage(url)
                             },
                             containerColor = overlayTint(0.15f),
                         )

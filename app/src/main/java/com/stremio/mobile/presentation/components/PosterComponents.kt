@@ -31,6 +31,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -70,6 +72,7 @@ fun PosterShelf(
     mode: ShelfMode,
     onItemClick: (CatalogItem) -> Unit,
     onSeeAllClick: (() -> Unit)? = null,
+    continueActions: ContinueActions? = null,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
         Row(
@@ -138,6 +141,7 @@ fun PosterShelf(
                         PosterTile(
                             item = item,
                             mode = mode,
+                            continueActions = continueActions,
                             onClick = { onItemClick(item) },
                         )
                     }
@@ -151,12 +155,14 @@ fun PosterShelf(
 fun PosterTile(
     item: CatalogItem,
     mode: ShelfMode,
+    continueActions: ContinueActions? = null,
     onClick: () -> Unit,
 ) {
     if (item.isChannel) {
-        ChannelTile(item, onClick)
+        ChannelTile(item, continueActions, onClick)
         return
     }
+    val menu = remember { mutableStateOf(false) }
     Column(
         modifier = Modifier.tvFocusScale().width(112.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -168,7 +174,7 @@ fun PosterTile(
                 .clip(PosterClaw)
                 .background(CardFallback)
                 .tvFocusMemory()
-                .clickable(onClick = onClick),
+                .continueClickable(continueActions, menu, onClick),
         ) {
             AsyncImage(
                 model = ImageRequest.Builder(LocalContext.current)
@@ -204,8 +210,8 @@ fun PosterTile(
                         CircleBadge(
                             imageVector = Icons.Outlined.Check,
                             modifier = Modifier
-                                .align(Alignment.TopStart)
-                                .padding(8.dp),
+                                .align(Alignment.BottomEnd)
+                                .padding(end = 8.dp, bottom = 12.dp),
                         )
                     }
 
@@ -239,16 +245,20 @@ fun PosterTile(
                 )
             }
         }
-        Text(
-            text = item.name,
-            color = TextPrimary,
-            fontSize = 12.sp,
-            lineHeight = 15.sp,
-            fontWeight = FontWeight.Medium,
-            minLines = 2,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Row {
+            Text(
+                text = item.name,
+                color = TextPrimary,
+                fontSize = 12.sp,
+                lineHeight = 15.sp,
+                fontWeight = FontWeight.Medium,
+                minLines = 2,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            if (continueActions != null) ContinueMenu(item, continueActions, menu)
+        }
     }
 }
 
@@ -379,7 +389,7 @@ private fun CinemaBadge(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun ProgressBar(
+internal fun ProgressBar(
     progress: Float,
     modifier: Modifier = Modifier,
 ) {

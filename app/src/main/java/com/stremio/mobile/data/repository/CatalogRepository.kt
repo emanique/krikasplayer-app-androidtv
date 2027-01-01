@@ -64,6 +64,8 @@ class CatalogRepository(private val core: StremioCore) {
         core.removeFromLibrary(id)
     }
 
+    fun dismissFromContinueWatching(id: String) = core.dismissFromContinueWatching(id)
+
     fun markAsWatched(videoId: String?, isWatched: Boolean) = core.markAsWatched(videoId, isWatched)
 
     fun rate(rating: stremio.core.types.Rating?) = core.rate(rating)

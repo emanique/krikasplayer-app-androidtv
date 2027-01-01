@@ -38,4 +38,9 @@ class ServerAddonsTest {
         )
         assertEquals(ServerAddons.KNOWN, ServerAddons.paths(null))
     }
+
+    @Test
+    fun theServerOfTheDeviceOnlyHasItsFilms() {
+        assertEquals(listOf("myplaylist/manifest.json"), ServerAddons.paths(null, onDevice = true))
+    }
 }

@@ -69,7 +69,7 @@ val SERVER_SETTINGS = listOf(
         ServerSettingField(
             "cacheSize",
             "Tamanho da cache",
-            "Espaço máximo em disco para os filmes descarregados. Acima disto, apaga os mais antigos (nunca os fixados). 0 = sem cache.",
+            "Espaço máximo em disco para os filmes descarregados. Acima disto, apaga os mais antigos (nunca os fixados). 0 = sem cache: o filme toca mas não fica guardado, e retoma na posição onde ficou.",
             SettingKind.NUMBER,
             unit = SettingUnit.GIGABYTES,
         ),

@@ -145,12 +145,13 @@ class UpdateRepository(private val context: Context) {
 
         UpdateDownloadService.start(context)
         try {
+            // Without the checksum of the release nothing is installed.
             val expected = info.sha256Url?.let { url ->
                 retrying(RETRY_DELAY_MS) { fetchExpectedSha256(url, info.apkName) }
-            }
+            } ?: throw IllegalStateException(tr("The release does not have the checksum of this APK."))
             if (destination.exists()) {
                 // Downloaded before, and the installation was left for later.
-                if (expected != null && destination.sha256().equals(expected, ignoreCase = true)) return destination
+                if (destination.sha256().equals(expected, ignoreCase = true)) return destination
                 destination.delete()
             }
             downloadResuming(
@@ -167,7 +168,7 @@ class UpdateRepository(private val context: Context) {
                 },
                 onProgress = { read, total -> _downloadProgress.value = read to total },
             )
-            if (expected != null && !partial.sha256().equals(expected, ignoreCase = true)) {
+            if (!partial.sha256().equals(expected, ignoreCase = true)) {
                 partial.delete()
                 throw IllegalStateException(tr("Downloaded APK checksum did not match the release checksum."))
             }

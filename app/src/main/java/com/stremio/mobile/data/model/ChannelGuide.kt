@@ -10,6 +10,7 @@ data class Programme(
     val description: String?,
     val startMs: Long,
     val endMs: Long,
+    val thumbnail: String? = null,
 ) {
     fun isOn(nowMs: Long): Boolean = nowMs in startMs until endMs
 
@@ -43,6 +44,7 @@ data class ChannelGuide(
                     description = video.optNullableString("overview") ?: video.optNullableString("description"),
                     startMs = start,
                     endMs = end,
+                    thumbnail = video.optNullableString("thumbnail"),
                 )
             }
             return ChannelGuide(

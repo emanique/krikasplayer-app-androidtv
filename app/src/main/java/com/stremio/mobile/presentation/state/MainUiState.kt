@@ -39,6 +39,7 @@ data class MainUiState(
     val noSeedsReason: String? = null,
     val selectedDetails: MetaDetails? = null,
     val continueWatching: CatalogShelf = CatalogShelf(title = "Continue Watching"),
+    val continueWatchingLive: CatalogShelf = CatalogShelf(title = "Live TV continue watching", isLoading = false),
     val boardShelves: List<CatalogShelf> = emptyList(),
     val discoverCatalogRequest: com.stremio.core.types.addon.ResourceRequest? = null,
     val discoverCatalogTitle: String? = null,

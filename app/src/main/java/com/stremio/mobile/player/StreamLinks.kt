@@ -30,6 +30,10 @@ data class StreamLinks(
             return "magnet:?${parts.joinToString("&")}"
         }
 
+        /** The trackers of a source, for the server: without them it may never find who has the film. */
+        fun trackersQuery(trackers: List<String>): String =
+            if (trackers.isEmpty()) "" else trackers.joinToString("&", prefix = "?") { "tr=${encode(it)}" }
+
         /** A name that every file system accepts, with the extension that [url] shows. */
         fun fileName(title: String, url: String, defaultExtension: String): String {
             val extension = url.substringBefore('?').substringAfterLast('/').substringAfterLast('.', "")
@@ -43,12 +47,18 @@ data class StreamLinks(
 }
 
 /** Opens [address] in the app that is for it. False when there is none. */
-fun Context.openLink(address: String): Boolean = try {
+private fun Context.openLink(address: String): Boolean = try {
     startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(address)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     true
 } catch (_: ActivityNotFoundException) {
     false
 }
+
+/** Opens a page in the browser. An address that an add-on gives can be of any kind, and only web pages are opened. */
+fun Context.openWebPage(address: String): Boolean = isWebPage(address) && openLink(address)
+
+internal fun isWebPage(address: String): Boolean =
+    address.startsWith("https://", ignoreCase = true) || address.startsWith("http://", ignoreCase = true)
 
 fun Context.copyLink(label: String, value: String) {
     (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager)

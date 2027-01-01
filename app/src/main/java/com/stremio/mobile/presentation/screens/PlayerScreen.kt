@@ -19,7 +19,6 @@ import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.media.AudioManager
 import android.net.Uri
@@ -95,6 +94,7 @@ import com.stremio.mobile.player.PlayerSubtitleStyle
 import com.stremio.mobile.server.CentralSubtitles
 import com.stremio.mobile.player.PlayerTrackOption
 import com.stremio.mobile.player.StreamLinks
+import com.stremio.mobile.player.openWebPage
 import com.stremio.mobile.presentation.screens.player.ClassicPlayerControls
 import com.stremio.mobile.presentation.screens.player.ModernPlayerControls
 import com.stremio.mobile.presentation.screens.player.PlayerControlsActions
@@ -1531,9 +1531,7 @@ fun WebSubtitlesDialog(
                                         track = track,
                                         onSelect = { onSelectTrack(track) },
                                         onOpenUrl = { url ->
-                                            runCatching {
-                                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                                            }
+                                            context.openWebPage(url)
                                         },
                                         onCopyUrl = { url -> copyText(tr("Subtitle URL"), url) },
                                         onCopyId = { id -> copyText(tr("Subtitle ID"), id) },

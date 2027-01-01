@@ -11,12 +11,17 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URI
 import java.net.URL
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
+import org.json.JSONArray
 import org.json.JSONObject
 
 /**
@@ -168,6 +173,32 @@ object AccountApi {
             .put("quality", option.quality)
             .put("fileName", option.core.stream.behaviorHints.filename)
         call("saveLastSource", JSONObject().put("authKey", authKey).put("videoId", videoId).put("source", source))
+    }
+
+    /** Everything the account keeps about what was watched. */
+    fun library(authKey: String): JSONArray {
+        val body = JSONObject().put("authKey", authKey).put("collection", "libraryItem").put("ids", JSONArray()).put("all", true)
+        return request("datastoreGet", body, ServerSelectionStore.current, timeoutMs = 20_000) as? JSONArray ?: throw IOException("No library")
+    }
+
+    fun addons(authKey: String): JSONArray =
+        call("addonCollectionGet", JSONObject().put("authKey", authKey)).optJSONArray("addons") ?: JSONArray()
+
+    /**
+     * The web player shows a channel while the account has the time it was last watched, which the
+     * core of this app does not take away when the channel leaves Continue Watching.
+     */
+    fun forgetChannel(authKey: String, id: String) {
+        val body = JSONObject().put("authKey", authKey).put("collection", "libraryItem").put("ids", JSONArray().put(id)).put("all", false)
+        val item = (request("datastoreGet", body, ServerSelectionStore.current, timeoutMs = 20_000) as? JSONArray)?.optJSONObject(0) ?: return
+        val changes = JSONArray().put(withoutWatching(item, Date()))
+        call("datastorePut", JSONObject().put("authKey", authKey).put("collection", "libraryItem").put("changes", changes))
+    }
+
+    internal fun withoutWatching(item: JSONObject, now: Date): JSONObject {
+        item.optJSONObject("state")?.put("timeOffset", 0)?.put("lastWatched", JSONObject.NULL)
+        val format = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.ROOT).apply { timeZone = TimeZone.getTimeZone("UTC") }
+        return item.put("_mtime", format.format(now))
     }
 
     private const val LAST_SOURCE_MS = 3_000

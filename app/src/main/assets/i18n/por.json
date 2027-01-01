@@ -384,7 +384,7 @@
  "Fast (Lower Quality)": "Rápido (menos qualidade)",
  "High Quality (High CPU)": "Alta qualidade (mais CPU)",
  "Server Cache Size": "Tamanho da cache",
- "Disk cache allocated for torrent file buffers": "Espaço em disco para os ficheiros descarregados",
+ "The space that films may take on this device. Disabled: a film plays but is not kept, and goes on later from the position where it stopped.": "O espaço que os filmes podem ocupar neste aparelho. Desactivada: o filme toca mas não fica guardado, e mais tarde continua na posição onde ficou.",
  "Torrent Connections Limit": "Limite de ligações",
  "Maximum peers that can connect simultaneously": "Máximo de peers ligados ao mesmo tempo",
  "Transcoding Profile": "Perfil de conversão",
@@ -572,6 +572,7 @@
  "Latest release has no tag.": "A última versão não tem etiqueta.",
  "Latest release has no assets.": "A última versão não tem ficheiros.",
  "No compatible APK found for this device.": "Não há um APK para este aparelho.",
+ "The release does not have the checksum of this APK.": "A versão publicada não traz a verificação deste APK, por isso não foi instalada.",
  "Downloaded APK checksum did not match the release checksum.": "O APK descarregado não corresponde ao publicado.",
  "Checksum download failed with HTTP %s.": "A verificação da transferência falhou com HTTP %s.",
  "The server could not save the change.": "O servidor não conseguiu gravar a alteração.",
@@ -636,5 +637,9 @@
  "Western": "Western",
  "Reality-TV": "Reality TV",
  "Talk-Show": "Talk show",
- "Game-Show": "Concurso"
+ "Game-Show": "Concurso",
+ "Details": "Detalhes",
+ "Remove from Continue Watching": "Remover de Continuar a ver",
+ "Hold OK for more options": "Mantenha OK premido para mais opções",
+ "Live TV continue watching": "Continuar a ver TV em direto"
 }

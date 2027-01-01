@@ -19,6 +19,9 @@ data class CatalogItem(
     val logo: String? = null,
     val genres: List<String> = emptyList(),
     val cast: List<String> = emptyList(),
+    /** What is on now in a channel, and its picture. */
+    val programme: String? = null,
+    val programmePicture: String? = null,
 ) {
     /** A television channel: its picture is a logo, not the poster of a film. */
     val isChannel: Boolean get() = type == "tv"

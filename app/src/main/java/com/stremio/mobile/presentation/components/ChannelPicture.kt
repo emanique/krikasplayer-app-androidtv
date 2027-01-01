@@ -1,15 +1,16 @@
 package com.stremio.mobile.presentation.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.LiveTv
@@ -27,6 +28,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
@@ -68,6 +70,44 @@ fun ChannelPicture(item: CatalogItem, modifier: Modifier = Modifier) {
     }
 }
 
+/** The picture of a channel in Continue Watching: with a schedule, also what is on and how far it is. */
+@Composable
+internal fun LiveChannelPicture(item: CatalogItem, modifier: Modifier = Modifier) {
+    Box(modifier) {
+        ChannelPicture(item, Modifier.fillMaxSize())
+        if (item.programmePicture != null) {
+            AsyncImage(
+                model = ImageRequest.Builder(LocalContext.current).data(item.programmePicture).size(480, 320).crossfade(true).build(),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+        if (item.programme != null) {
+            Text(
+                text = item.name,
+                color = Color.White,
+                fontSize = 10.sp,
+                lineHeight = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(8.dp)
+                    .widthIn(max = 100.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Color(0xCC17121C))
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
+            )
+            ProgressBar(
+                progress = item.progress ?: 0f,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 8.dp, vertical = 6.dp),
+            )
+        }
+    }
+}
+
 /** Always two lines high, so that the cards of a row are all the same. */
 @Composable
 fun ChannelName(name: String, fontSize: TextUnit, modifier: Modifier = Modifier) {
@@ -85,17 +125,24 @@ fun ChannelName(name: String, fontSize: TextUnit, modifier: Modifier = Modifier)
 }
 
 @Composable
-internal fun ChannelTile(item: CatalogItem, onClick: () -> Unit) {
+internal fun ChannelTile(item: CatalogItem, continueActions: ContinueActions? = null, onClick: () -> Unit) {
+    val menu = remember { mutableStateOf(false) }
     Column(
         verticalArrangement = Arrangement.spacedBy(6.dp),
         modifier = Modifier
             .tvFocusScale()
-            .width(112.dp)
+            .width(if (continueActions != null) 158.dp else 112.dp)
             .clip(RoundedCornerShape(14.dp))
             .tvFocusMemory()
-            .clickable(onClick = onClick),
+            .continueClickable(continueActions, menu, onClick),
     ) {
-        ChannelPicture(item, Modifier.fillMaxWidth().aspectRatio(CHANNEL_RATIO).clip(RoundedCornerShape(14.dp)))
-        ChannelName(item.name, fontSize = 12.sp)
+        val shape = Modifier.fillMaxWidth().aspectRatio(CHANNEL_RATIO).clip(RoundedCornerShape(14.dp))
+        Box {
+            if (continueActions != null) LiveChannelPicture(item, shape) else ChannelPicture(item, shape)
+        }
+        Row {
+            ChannelName(item.programme ?: item.name, fontSize = 12.sp, modifier = Modifier.weight(1f))
+            if (continueActions != null) ContinueMenu(item, continueActions, menu)
+        }
     }
 }
