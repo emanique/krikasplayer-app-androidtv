@@ -21,6 +21,11 @@
 
 > **🇵🇹 Português:** app nativa para Android TV e boxes, com servidor próprio incluído. Também funciona com o servidor central na rede de casa: em Settings → Streaming Server, carregue em “Search for servers on the network”. Os addons dele (MyPlaylist, Central Subtitle e IPTV) instalam-se sozinhos.
 
+> [!IMPORTANT]
+> **Do you have version 1.5.1 or older? Version 1.5.2 does not replace it: it installs as a new app, beside the old one.** Do not uninstall the old app before you have signed in on the new one: accounts kept only on this TV or box are deleted with it. Follow [these steps](#-coming-from-an-older-version), only this once.
+>
+> **🇵🇹 Tem a versão 1.5.1 ou anterior? A 1.5.2 não a substitui: instala-se como app nova, ao lado da antiga.** Não desinstale a antiga antes de entrar na conta na nova: as contas guardadas só nesta TV ou box apagam-se com ela. Siga [estes passos](#-vir-da-151-ou-anterior), só desta vez.
+
 ## ✨ Features
 
 | | |
@@ -31,11 +36,13 @@
 | ⭐ **Featured now** | A highlight at the top of Home, as in the other apps |
 | 🎞️ **MyPlaylist** | The films kept by the chosen server, as a catalogue in every account and profile |
 | ▶️ **Continue Watching** | Goes on where you stopped, with the same source, also when you started on another device of the account |
+| 🧹 **Tidy rows** | Remove a title from Continue Watching by holding OK on the card; live channels have a row of their own |
 | 📡 **Live TV** | The IPTV channels of the central server, with their guide in the player; go back in the broadcast and return to live |
 | 💬 **Subtitles** | Size, colours and position, and live Portuguese ones made by the central server |
 | 👤 **Accounts** | Kept by your own server: there is no outside service. Several main accounts, each with its profiles |
 | 👥 **Profiles** | Those of the account; sub-profiles get the add-ons of the main one and keep their own |
 | 📊 **Server Config** | Dashboard, cache and settings of the server, without leaving the app |
+| 💾 **Little space** | A film larger than the free space still plays. With the cache off, nothing is kept but the position, so you go on from where you stopped |
 
 ## 🧰 Add-ons that come with the server
 
@@ -108,6 +115,7 @@ Solid lines are used while you watch; dotted lines are code shared when each pro
 | Finds the central server on the network | ✅ | ✅ | ✅ | comes from it |
 | MyPlaylist: the films the server keeps, in every account | ✅ | ✅ | ✅ | ✅ |
 | Continue Watching: same source and same minute on any screen of the account | ✅ | ✅ | ✅ | ✅ |
+| Continue Watching: remove a title, and a row of its own for live TV | ✅ | ✅ | ✅ | ✅ |
 | Accounts and profiles kept by your own server | ✅ | ✅ | ✅ | ✅ |
 | Live TV with programme guide (IPTV) | ✅ | ✅ | ✅ | ✅ |
 | Installs the add-ons of the server by itself | ✅ | ✅ | ✅ | ✅ |
@@ -136,18 +144,27 @@ If Android says that the app is not compatible or was not installed, try the oth
 
 ### ⬆️ Update
 
-The app looks for new versions in the releases of this repository and offers them; Android asks you to confirm each one. You can also install the new APK over the old one. The account and the settings stay. **Do not uninstall before updating.**
+**From 1.5.1 or older, see [Coming from an older version](#-coming-from-an-older-version) first.** From 1.5.2 onwards, the app looks for new versions in the releases of this repository and offers them; Android asks you to confirm each one. You can also install the new APK over the old one. The account and the settings stay. **Do not uninstall before updating.**
 
 ## 🔁 Coming from an older version
 
 **From 1.5.1 or older:** version 1.5.2 changed the internal name of the app, to `com.krikasplayer.app`, so Android treats it as a new one. This happens only once:
 
 1. Accounts kept only on this TV or box stay in the old app. To take them along, change to a central server in the old app first: it asks whether to bring the library, the add-ons and the profiles.
-2. Install the new version. It appears beside the old one.
-3. Open it, choose your server and sign in.
-4. Uninstall the old one.
+2. Install the new version, from the offer in the old app or from [the latest release](https://github.com/emanique/krikasplayer-app-androidtv/releases/latest). It appears beside the old one, with the same name.
+3. Close the old app, open the new one, choose your server and sign in.
+4. Check that your library is there, and only then uninstall the old one. To tell them apart, see the version in the details of each app, in the Android settings.
 
 From then on the app updates over itself, as described above.
+
+### 🇵🇹 Vir da 1.5.1 ou anterior
+
+A versão 1.5.2 mudou o nome interno da app e o Android trata-a como uma app nova. Acontece uma única vez:
+
+1. As contas guardadas só nesta TV ou box ficam na app antiga. Para as trazer, mude primeiro, na app antiga, para um servidor central: ela pergunta se quer levar a biblioteca, os addons e os perfis.
+2. Instale a versão nova, pela oferta da app antiga ou pela [última versão](https://github.com/emanique/krikasplayer-app-androidtv/releases/latest). Aparece ao lado da antiga, com o mesmo nome.
+3. Feche a antiga, abra a nova, escolha o servidor e entre na conta.
+4. Confirme que a biblioteca lá está e só então desinstale a antiga. Para as distinguir, veja a versão nos detalhes de cada app, nas definições do Android.
 
 ## 🔗 Use it with the central server
 
@@ -175,9 +192,9 @@ Open the **Settings** of the TV, then **Apps → See all apps → KriKas Player 
 
 **Instalar:** na TV, abra a última versão num browser ou na app **Downloader**, descarregue o APK (`armeabi-v7a` para a maioria das boxes de 32 bits, `arm64-v8a` para as de 64) e abra-o. Autorize a instalação a partir dessa origem e escolha **Instalar**.
 
-**Actualizar:** a app avisa quando há uma versão nova. Não é preciso desinstalar a antiga.
+**Actualizar:** a partir da 1.5.2, a app avisa quando há uma versão nova e actualiza-se por cima.
 
-**Vir da 1.5.1 ou anterior, uma única vez:** a 1.5.2 instala-se como app nova, ao lado da antiga. Abra-a, escolha o servidor, entre na conta e só depois desinstale a antiga. As contas guardadas só no aparelho ficam na antiga: para as trazer, mude primeiro para um servidor central.
+**Vir da 1.5.1 ou anterior:** siga [estes passos](#-vir-da-151-ou-anterior), uma única vez.
 
 **Desinstalar:** **Definições → Aplicações → Ver todas as aplicações → KriKas Player → Desinstalar**.
 
